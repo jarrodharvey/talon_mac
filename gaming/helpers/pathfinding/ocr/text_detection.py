@@ -54,6 +54,58 @@ BASIC_HOMOPHONES = {
 # Global variable for text width tracking
 current_target_width = 0
 
+# OCR sometimes reads pixel-font Latin letters as Cyrillic look-alikes
+# (Pokemon Red: ATTACK -> "ДТТ4СК", POKE -> "роке"), which fuzzy matching can't score.
+_CYRILLIC_LOOKALIKES = str.maketrans({
+    "А": "A", "В": "B", "Д": "A", "Е": "E", "К": "K", "М": "M", "Н": "H", "О": "O",
+    "Р": "P", "С": "C", "Т": "T", "У": "Y", "Х": "X",
+    "а": "a", "в": "b", "е": "e", "к": "k", "м": "m", "н": "h", "о": "o",
+    "р": "p", "с": "c", "т": "t", "у": "y", "х": "x",
+})
+
+
+class _OcrWord:
+    __slots__ = ("text", "left", "top", "width", "height")
+
+    def __init__(self, word):
+        self.text = word.text.translate(_CYRILLIC_LOOKALIKES)
+        self.left = word.left
+        self.top = word.top
+        self.width = word.width
+        self.height = word.height
+
+
+class _OcrRow:
+    __slots__ = ("words", "center", "height")
+
+    def __init__(self, word, center):
+        self.words = [word]
+        self.center = center
+        self.height = word.height
+
+
+def ocr_rows(ocr_lines):
+    """Regroup OCR words into visual rows and normalise look-alike characters.
+
+    OCR can split one on-screen row into several lines (Pokemon Red: "DOUBLE" and
+    "KICK" come back as separate lines), which stops phrase matching from pairing
+    them. Words whose vertical centres are within half a word height of a row's
+    first word join that row; each row is ordered left to right.
+    """
+    words = [_OcrWord(w) for line in ocr_lines for w in line.words]
+    words.sort(key=lambda w: w.top + w.height / 2)
+    rows = []
+    for word in words:
+        center = word.top + word.height / 2
+        row = rows[-1] if rows else None
+        if row and abs(center - row.center) <= min(word.height, row.height) / 2:
+            row.words.append(word)
+        else:
+            rows.append(_OcrRow(word, center))
+    for row in rows:
+        row.words.sort(key=lambda w: w.left)
+    return rows
+
 def find_phrase_sequences(target_text: str, ocr_lines, fuzzy_threshold: float = 0.8, max_gap: int = None):
     """Find multi-word phrase sequences in OCR lines using sliding window approach (talon-gaze-ocr method)"""
     target_words = target_text.lower().split()
@@ -324,7 +376,7 @@ class OCRTextDetectionActions:
                 if len(target_words) > 1:
                     print(f"Multi-word target detected: '{target_text}' -> {target_words}")
                     fuzzy_threshold = settings.get("user.menu_fuzzy_threshold", 0.8)
-                    phrase_matches = find_phrase_sequences(target_text, contents.result.lines, fuzzy_threshold)
+                    phrase_matches = find_phrase_sequences(target_text, ocr_rows(contents.result.lines), fuzzy_threshold)
                     if phrase_matches:
                         # Filter early so Phase 2 can run if all Phase 1 matches were outside the window
                         phrase_matches = filter_ocr_results(phrase_matches)
@@ -337,7 +389,7 @@ class OCRTextDetectionActions:
                 if not text_matches:
                     print(f"No phrase matches found, trying individual word matching for '{target_text}'")
 
-                    for line_idx, line in enumerate(contents.result.lines):
+                    for line_idx, line in enumerate(ocr_rows(contents.result.lines)):
                         for word_idx, word in enumerate(line.words):
                             print(f"Line {line_idx}, Word {word_idx}: '{word.text}' at ({word.left}, {word.top})")
 
@@ -368,7 +420,7 @@ class OCRTextDetectionActions:
                             print(f"Retrying phrase match with relaxed adjacency gap for '{target_text}'...")
                             relaxed_gap = settings.get("user.phrase_adjacency_gap", 80) * 2
                             phrase_matches = find_phrase_sequences(
-                                target_text, contents.result.lines, fuzzy_threshold * 0.9,
+                                target_text, ocr_rows(contents.result.lines), fuzzy_threshold * 0.9,
                                 max_gap=relaxed_gap
                             )
                             if phrase_matches:
@@ -485,12 +537,25 @@ class OCRTextDetectionActions:
                 
                 # Get the latest screen contents
                 contents = gaze_ocr_controller.latest_screen_contents()
-                
+
+                # Multi-word targets: count phrase matches. Scoring each word against the
+                # whole phrase counts "DOUBLE" and "KICK" as two separate matches.
+                if len(target_text.split()) > 1:
+                    phrase_matches = find_phrase_sequences(
+                        target_text, ocr_rows(contents.result.lines),
+                        settings.get("user.menu_fuzzy_threshold", 0.8))
+                    phrase_matches = filter_ocr_results(phrase_matches) if phrase_matches else []
+                    if phrase_matches:
+                        actions.user.connect_ocr_eye_tracker()
+                        result = len(phrase_matches) > 1
+                        print(f"Disambiguation check for '{target_text}': {len(phrase_matches)} phrase matches found, needs_disambiguation={result}")
+                        return result
+
                 # Count matches
                 text_matches = []
                 all_words = []
                 
-                for line_idx, line in enumerate(contents.result.lines):
+                for line_idx, line in enumerate(ocr_rows(contents.result.lines)):
                     for word_idx, word in enumerate(line.words):
                         # Store word for potential fuzzy matching
                         word_info = {
@@ -578,7 +643,7 @@ class OCRTextDetectionActions:
                 if len(target_words) > 1:
                     print(f"Multi-word target detected: '{target_text}' -> {target_words}")
                     fuzzy_threshold = settings.get("user.menu_fuzzy_threshold", 0.8)
-                    phrase_matches = find_phrase_sequences(target_text, contents.result.lines, fuzzy_threshold)
+                    phrase_matches = find_phrase_sequences(target_text, ocr_rows(contents.result.lines), fuzzy_threshold)
                     if phrase_matches:
                         # Filter early so Phase 2 can run if all Phase 1 matches were outside the window
                         phrase_matches = filter_ocr_results(phrase_matches)
@@ -591,7 +656,7 @@ class OCRTextDetectionActions:
                 if not text_matches:
                     print(f"No phrase matches found, trying individual word matching for '{target_text}'")
 
-                    for line_idx, line in enumerate(contents.result.lines):
+                    for line_idx, line in enumerate(ocr_rows(contents.result.lines)):
                         for word_idx, word in enumerate(line.words):
                             # Store word for potential fuzzy matching
                             word_info = {
@@ -621,7 +686,7 @@ class OCRTextDetectionActions:
                             print(f"Retrying phrase match with relaxed adjacency gap for '{target_text}'...")
                             relaxed_gap = settings.get("user.phrase_adjacency_gap", 80) * 2
                             phrase_matches = find_phrase_sequences(
-                                target_text, contents.result.lines, fuzzy_threshold * 0.9,
+                                target_text, ocr_rows(contents.result.lines), fuzzy_threshold * 0.9,
                                 max_gap=relaxed_gap
                             )
                             if phrase_matches:
@@ -775,12 +840,25 @@ class OCRTextDetectionActions:
                 
                 # Get the latest screen contents
                 contents = gaze_ocr_controller.latest_screen_contents()
-                
+
+                # Multi-word targets: count phrase matches. Scoring each word against the
+                # whole phrase counts "DOUBLE" and "KICK" as two separate matches.
+                if len(target_text.split()) > 1:
+                    phrase_matches = find_phrase_sequences(
+                        target_text, ocr_rows(contents.result.lines),
+                        settings.get("user.menu_fuzzy_threshold", 0.8))
+                    phrase_matches = filter_ocr_results(phrase_matches) if phrase_matches else []
+                    if phrase_matches:
+                        actions.user.connect_ocr_eye_tracker()
+                        result = len(phrase_matches) > 1
+                        print(f"Disambiguation check for '{target_text}': {len(phrase_matches)} phrase matches found, needs_disambiguation={result}")
+                        return result
+
                 # Count matches
                 text_matches = []
                 all_words = []
                 
-                for line_idx, line in enumerate(contents.result.lines):
+                for line_idx, line in enumerate(ocr_rows(contents.result.lines)):
                     for word_idx, word in enumerate(line.words):
                         # Store word for potential fuzzy matching
                         word_info = {
