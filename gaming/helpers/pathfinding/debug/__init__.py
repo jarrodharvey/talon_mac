@@ -9,6 +9,8 @@ from talon.types import Rect as TalonRect
 import sys
 import os
 
+from ..ocr.text_detection import read_game_window
+
 mod = Module()
 
 # Global variable to store the crosshair overlay
@@ -167,7 +169,7 @@ class DebugActions:
                 
             # Get OCR scan
             print("Performing OCR scan...")
-            gaze_ocr_controller.read_nearby()
+            read_game_window(gaze_ocr_controller)
             contents = gaze_ocr_controller.latest_screen_contents()
             
             if not contents or not contents.result or not contents.result.lines:
@@ -299,7 +301,7 @@ class DebugActions:
                 return
                 
             print("Scanning for text...")
-            gaze_ocr_controller.read_nearby()
+            read_game_window(gaze_ocr_controller)
             contents = gaze_ocr_controller.latest_screen_contents()
             
             if not contents or not contents.result or not contents.result.lines:

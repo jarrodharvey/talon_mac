@@ -210,10 +210,44 @@ def score_word_fuzzy(candidate_text: str, target_text: str, threshold: float) ->
     
     return best_score
 
-def filter_outside_active_window(text_matches):
-    """Drop OCR results outside the focused (game) window, e.g. the macOS menu-bar clock"""
+TITLEBAR_BUTTON_SUBROLES = ("AXCloseButton", "AXMinimizeButton", "AXZoomButton", "AXFullScreenButton")
+
+def game_content_rect():
+    """Active window rect minus its title bar (measured from the traffic-light buttons).
+    Windows without title-bar buttons (borderless/full-screen) have no title bar, so the full rect is returned."""
     from talon import ui
-    rect = ui.active_window().rect
+    from talon.types import Rect
+    win = ui.active_window()
+    rect = win.rect
+    buttons = []
+    for child in win.element.children:
+        try:
+            if child.get("AXSubrole") in TITLEBAR_BUTTON_SUBROLES:
+                buttons.append((child.get("AXPosition"), child.get("AXSize")))
+        except Exception:
+            continue
+    if not buttons:
+        print(f"OCR REGION: '{win.title}' has no title bar, using window rect {rect}")
+        return rect
+    titlebar_bottom = max(
+        pos.y + size.height + (pos.y - rect.y) for pos, size in buttons
+    )
+    content = Rect(rect.x, titlebar_bottom, rect.width, rect.y + rect.height - titlebar_bottom)
+    print(f"OCR REGION: '{win.title}' window {rect} -> content {content}")
+    return content
+
+def read_game_window(gaze_ocr_controller):
+    """OCR only the active window's content area (no title bar, nothing outside the window).
+    Stores the result as the controller's latest contents so latest_screen_contents() consumers see it."""
+    r = game_content_rect()
+    bbox = (int(r.x), int(r.y), int(r.x + r.width), int(r.y + r.height))
+    contents = gaze_ocr_controller.ocr_reader.read_screen(bbox)
+    gaze_ocr_controller._latest_screen_contents = contents
+    return contents
+
+def filter_outside_active_window(text_matches):
+    """Drop OCR results outside the game window's content area (excludes the title bar and e.g. the menu-bar clock)"""
+    rect = game_content_rect()
     filtered = []
     for match in text_matches:
         x, y = match.get('coords', (0, 0))
@@ -274,7 +308,7 @@ class OCRTextDetectionActions:
             
             if gaze_ocr_controller:
                 # Trigger OCR scan without overlay
-                gaze_ocr_controller.read_nearby()
+                read_game_window(gaze_ocr_controller)
                 
                 # Get the latest screen contents
                 contents = gaze_ocr_controller.latest_screen_contents()
@@ -447,7 +481,7 @@ class OCRTextDetectionActions:
             
             if gaze_ocr_controller:
                 # Trigger OCR scan without overlay
-                gaze_ocr_controller.read_nearby()
+                read_game_window(gaze_ocr_controller)
                 
                 # Get the latest screen contents
                 contents = gaze_ocr_controller.latest_screen_contents()
@@ -529,7 +563,7 @@ class OCRTextDetectionActions:
             
             if gaze_ocr_controller:
                 # Trigger OCR scan without overlay
-                gaze_ocr_controller.read_nearby()
+                read_game_window(gaze_ocr_controller)
                 
                 # Get the latest screen contents
                 contents = gaze_ocr_controller.latest_screen_contents()
@@ -737,7 +771,7 @@ class OCRTextDetectionActions:
             
             if gaze_ocr_controller:
                 # Trigger OCR scan without overlay
-                gaze_ocr_controller.read_nearby()
+                read_game_window(gaze_ocr_controller)
                 
                 # Get the latest screen contents
                 contents = gaze_ocr_controller.latest_screen_contents()
