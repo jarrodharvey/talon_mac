@@ -1043,9 +1043,11 @@ class CoreNavigationActions:
         print(f"STACK_TRACE: Call stack:\n{''.join(traceback.format_stack()[-3:-1])}")
         
         highlight_image = settings.get("user.highlight_image")
-        action_count = int(pathfinding_settings.default_action_button_count) if isinstance(pathfinding_settings.default_action_button_count, str) else pathfinding_settings.default_action_button_count
-        action_interval = settings.get("user.default_action_button_interval")
-        
+        if action_count is None:
+            action_count = int(pathfinding_settings.default_action_button_count)
+        if action_interval is None:
+            action_interval = settings.get("user.default_action_button_interval")
+
         # Determine input method
         if use_wasd is None:
             use_wasd = settings.get("user.uses_wasd")

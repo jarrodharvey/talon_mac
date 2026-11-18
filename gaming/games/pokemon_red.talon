@@ -12,9 +12,10 @@ settings():
     user.cursor_directory = "pokemon_red"
     user.game_action_button = "x" 
     user.highlight_proximity_x = 90
-    # Move list rows are ~48px apart and the cursor sits ~11px below its row's
-    # text, so the adjacent row reads ~32px away. Real arrivals log 10-14px.
-    user.highlight_proximity_y = 20
+    # Bag item list: arrival reads ~30px, adjacent row ~62px.
+    # Move list: arrival reads 10-14px, adjacent row ~32px (cursor ~11px below text).
+    # 40 fixes the bag but may stop one row early in the move list (was 20).
+    user.highlight_proximity_y = 40
     user.uses_pathfinding = true
     user.navigation_interval = 100
     user.uses_wasd = false
@@ -96,9 +97,13 @@ quad:
     user.game_stop()
     user.betterinput_with_sleep("left | x", "500ms")
 
-^menu$: 
+^menu$:
     user.game_stop()
     key("enter")
+
+# Scroll a list until the item appears, then pathfind to it (no R1 needed)
+seek <user.prose>: user.scroll_to_word(prose, "down")
+seek up <user.prose>: user.scroll_to_word(prose, "up")
 
 # Visual debug markers for pathfinding
 ^path debug [<user.prose>]$:
@@ -145,6 +150,13 @@ quad:
     # Navigation runs async: x on SAVE, then x again 3s later (after the prompt text prints) on YES
     user.navigate_to_word("Save", false, 0, "x", false, 2, 3.0)
 
+^inventory$:
+    user.game_stop()
+    key("enter")
+    sleep(500ms)
+    # Navigation runs async: x on SAVE, then x again 3s later (after the prompt text prints) on YES
+    user.navigate_to_word("Item", false, 0, "x", false, 1)
+
 ^healing$: 
     user.game_stop()
     user.betterinput_with_sleep("x:5", "1000ms")
@@ -156,3 +168,4 @@ quad:
 ^run away$:
     user.game_stop()
     user.betterinput_with_sleep("z | x | z", "500ms") 
+

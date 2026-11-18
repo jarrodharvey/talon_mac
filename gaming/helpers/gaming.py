@@ -447,6 +447,7 @@ class Actions:
         flash_state["active"] = False
         actions.user.betterinput_cron_cancel()
         actions.user.stop_continuous_navigation()
+        actions.user.stop_scroll_to_word()
         actions.user.rmb_compass_stop()
         actions.user.stop_cursor_scan()
     def get_value_from_json_file(file_path: str, key: str, default: Any = _JSON_MISSING) -> Any:

@@ -6,13 +6,26 @@ Handles text coordinate detection, fuzzy matching, and homophone support.
 
 from talon import Module, actions, settings
 
-# Import RapidFuzz for fuzzy text matching (same as talon-gaze-ocr)
+# Import RapidFuzz for fuzzy text matching (same as talon-gaze-ocr).
+# It is vendored in talon-gaze-ocr/.subtrees, which gaze-ocr only puts on sys.path
+# while it imports. jarrod/ loads before talon-gaze-ocr at Talon startup, so add the
+# same path temporarily here; otherwise fuzzy + multi-word phrase matching is silently
+# disabled until this file happens to hot-reload.
+import sys
+from pathlib import Path
+
+_RAPIDFUZZ_SUBTREE = str(Path(__file__).resolve().parents[5] / "talon-gaze-ocr/.subtrees/rapidfuzz/src")
+_saved_path = sys.path.copy()
 try:
+    if _RAPIDFUZZ_SUBTREE not in sys.path:
+        sys.path.append(_RAPIDFUZZ_SUBTREE)
     from rapidfuzz import fuzz
     RAPIDFUZZ_AVAILABLE = True
 except ImportError:
     print("RapidFuzz not available - fuzzy matching disabled")
     RAPIDFUZZ_AVAILABLE = False
+finally:
+    sys.path = _saved_path
 
 # Import Jaro-Winkler for phonetic similarity (same as talon-gaze-ocr)
 try:

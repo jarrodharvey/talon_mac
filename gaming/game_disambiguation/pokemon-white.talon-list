@@ -1,8 +1,10 @@
 list: user.vocabulary
 user.active_manual_game: pokemon white
 user.active_manual_game: pokemon gold
+user.active_manual_game: pokemon red
 mode: user.game
 app: moonlight
+app: sameboy
 -
 
 stern edge: stone edge
@@ -26,3 +28,6 @@ linen: linoone
 sweller: swellow
 jarred: jarrod
 primate: primape
+fund a wife: thunder wave
+fund wave: thunder wave
+fund a wave: thunder wave
