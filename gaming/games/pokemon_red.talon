@@ -1,4 +1,4 @@
-user.active_manual_game: pokemon red
+title: /pokemon_red/i
 mode: user.game
 app: SameBoy
 -
@@ -137,12 +137,6 @@ quad:
 ^fight$:
     user.game_stop()
     user.betterinput_with_sleep("up | left | x", "200ms")
-
-^item$:
-    user.game_stop()
-    key("x")
-    sleep(4s)
-    key("x")
 
 ^save game$:
     user.game_stop()
