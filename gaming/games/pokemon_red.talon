@@ -12,10 +12,10 @@ settings():
     user.cursor_directory = "pokemon_red"
     user.game_action_button = "x" 
     user.highlight_proximity_x = 90
-    # Bag item list: arrival reads ~30px, adjacent row ~62px.
-    # Move list: arrival reads 10-14px, adjacent row ~32px (cursor ~11px below text).
-    # 40 fixes the bag but may stop one row early in the move list (was 20).
-    user.highlight_proximity_y = 40
+    # Cursor sits ~12px below its row's text in both the move list and the bag.
+    # Adjacent row: move list ~32px, bag ~62px+. 22 sits between 12 and 32.
+    # (A one-off bag arrival of ~30px was OCR merging a name with its "x N" line.)
+    user.highlight_proximity_y = 22
     user.uses_pathfinding = true
     user.navigation_interval = 100
     user.uses_wasd = false
@@ -157,13 +157,22 @@ seek up <user.prose>: user.scroll_to_word(prose, "up")
     # Navigation runs async: x on SAVE, then x again 3s later (after the prompt text prints) on YES
     user.navigate_to_word("Item", false, 0, "x", false, 1)
 
+^party$:
+    user.game_stop()
+    key("enter")
+    sleep(500ms)
+    # Navigation runs async: x on SAVE, then x again 3s later (after the prompt text prints) on YES
+    user.navigate_to_word("Pokemon", false, 0, "x", false, 1)
+
 ^healing$: 
     user.game_stop()
     user.betterinput_with_sleep("x:5", "1000ms")
     sleep(7s)
     user.betterinput_with_sleep("z:4", "1500ms")
 
-^grinding$: user.set_grinding_button("x", 100, "pokemon_red_battles.png")
+^grinding$: 
+    user.game_stop()
+    user.set_grinding_button("x", 100, "pokemon_red_battles.png")
 
 ^run away$:
     user.game_stop()
