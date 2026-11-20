@@ -62,6 +62,7 @@ def _finish(found: bool):
     scroll_job = None
     state = dict(scroll_state)
     scroll_state.clear()
+    actions.user.hud_disable_id("Text panel")
     if found:
         print(f"SCROLL SEARCH: found '{state['target']}' after {state['presses']} presses, handing off to pathfinding")
         # Skip navigate_to_word's disambiguation path: it pins the target to fixed screen
