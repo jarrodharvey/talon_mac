@@ -328,6 +328,12 @@ class CoreNavigationActions:
                     target_miss_count += 1
                     text_coords = last_found_target_coords
                     print(f"Text '{target_text}' not found, using last known coords {text_coords} (miss {target_miss_count}/{MAX_TARGET_MISSES})")
+                elif not last_found_target_coords and target_miss_count < MAX_TARGET_MISSES:
+                    # Pixel-font OCR drops whole lines on some frames (Pokemon Red: SAVE line
+                    # missing right after the pre-check found it), so retry before giving up
+                    target_miss_count += 1
+                    print(f"Text '{target_text}' not found yet, retrying next step (miss {target_miss_count}/{MAX_TARGET_MISSES})")
+                    return False
                 else:
                     print(f"Could not find text: {target_text}")
                     actions.user.stop_continuous_navigation()

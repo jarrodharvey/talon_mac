@@ -20,20 +20,17 @@ try:
     if _RAPIDFUZZ_SUBTREE not in sys.path:
         sys.path.append(_RAPIDFUZZ_SUBTREE)
     from rapidfuzz import fuzz
+    # Jaro-Winkler for phonetic similarity. Use rapidfuzz's implementation: the
+    # standalone `jarowinkler` package isn't installed in Talon's Python.
+    from rapidfuzz.distance import JaroWinkler
     RAPIDFUZZ_AVAILABLE = True
-except ImportError:
-    print("RapidFuzz not available - fuzzy matching disabled")
-    RAPIDFUZZ_AVAILABLE = False
-finally:
-    sys.path = _saved_path
-
-# Import Jaro-Winkler for phonetic similarity (same as talon-gaze-ocr)
-try:
-    import jarowinkler
     JAROWINKLER_AVAILABLE = True
 except ImportError:
-    print("Jaro-Winkler not available - phonetic matching disabled")
+    print("RapidFuzz not available - fuzzy and Jaro-Winkler matching disabled")
+    RAPIDFUZZ_AVAILABLE = False
     JAROWINKLER_AVAILABLE = False
+finally:
+    sys.path = _saved_path
 
 mod = Module()
 
@@ -219,7 +216,7 @@ def score_word_fuzzy(candidate_text: str, target_text: str, threshold: float) ->
         # 2. Jaro-Winkler similarity (excellent for phonetic matching like fire/file)
         if JAROWINKLER_AVAILABLE:
             try:
-                jw_score = jarowinkler.jarowinkler_similarity(candidate_normalized, homophone)
+                jw_score = JaroWinkler.normalized_similarity(candidate_normalized, homophone)
                 if jw_score > best_score and jw_score >= 0.75:  # Stricter threshold for phonetic to avoid false positives
                     best_score = jw_score
                     best_method = f"Jaro-Winkler vs '{homophone}'"
