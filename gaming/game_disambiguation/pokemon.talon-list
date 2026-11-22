@@ -2,9 +2,11 @@ list: user.vocabulary
 user.active_manual_game: pokemon white
 user.active_manual_game: pokemon gold
 user.active_manual_game: pokemon red
+user.active_manual_game: pokemon fire red
 mode: user.game
 app: moonlight
 app: sameboy
+app: mGBA
 -
 
 stern edge: stone edge
@@ -13,7 +15,6 @@ fondle: thunder
 perk full: poke for
 this: balls
 resile: missile
-fondle: thunder
 bus: balls
 then: zen
 sin: zen
@@ -31,3 +32,12 @@ primate: primape
 fund a wife: thunder wave
 fund wave: thunder wave
 fund a wave: thunder wave
+fund a waif: thunder wave
+what a gun: water gun
+but: bite
+file: fire
+boulders: bulldoze
+waldos: bulldoze
+jewel chop: dual chop
+over hate: overheat
+portable: pokè ball
