@@ -191,7 +191,9 @@ def score_word_fuzzy(candidate_text: str, target_text: str, threshold: float) ->
     
     # Get homophones using community system with fallback
     homophones = get_homophones_for_word(target_normalized)
-    
+    # OCR misreads from the active game's disambiguation list (e.g. smellon: swellow)
+    homophones = list(homophones) + actions.user.game_ocr_aliases(target_normalized)
+
     # Ensure target is included (normalize homophones to lowercase)
     homophones_normalized = [normalize_text_for_fuzzy_matching(h) for h in homophones]
     if target_normalized not in homophones_normalized:

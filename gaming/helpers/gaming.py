@@ -833,6 +833,7 @@ class Actions:
         The click runs inside the gaze-ocr generator, so it waits for 'choose <n>'."""
         require_choose = settings.get("user.ocr_disambiguation_require_choose")
         require_choose_ctx.tags = ["user.ocr_disambiguation_require_choose"] if require_choose else []
+        actions.user.apply_game_ocr_aliases()
         actions.user.move_cursor_to_text_and_do(text, actions.user.ocr_click_with_delay)
     def ocr_click_with_delay():
         """Click with configurable delay and hold duration for OCR click mode"""
