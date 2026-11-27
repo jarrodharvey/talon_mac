@@ -10,6 +10,8 @@ settings():
     # Instant move+click over Moonlight sometimes lands before the host applies the cursor move
     user.ocr_click_delay = 150
     user.ocr_click_hold = 100
+    # OCR misreads names (Swellow -> "Smellon", Jaro-Winkler 0.83)
+    user.menu_fuzzy_threshold = 0.8
 
 tag(): user.cardinal_directions
 tag(): user.user_arrows
