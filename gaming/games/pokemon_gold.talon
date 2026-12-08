@@ -8,8 +8,7 @@ settings():
     user.super_click_duration = 0.25
     user.uses_wasd = false
     # Instant move+click over Moonlight sometimes lands before the host applies the cursor move
-    user.ocr_click_delay = 150
-    user.ocr_click_hold = 100
+    user.click_settle_delay = 150
     # OCR misreads names (Swellow -> "Smellon", Jaro-Winkler 0.83)
     user.menu_fuzzy_threshold = 0.8
 

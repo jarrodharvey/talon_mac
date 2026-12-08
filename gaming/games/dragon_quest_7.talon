@@ -8,8 +8,7 @@ app: moonlight
 
 settings():
     user.super_click_duration = 0.8
-    user.ocr_click_delay = 200
-    user.ocr_click_hold = 800
+    user.click_settle_delay = 200
     key_hold = 10
     user.travel_distance = 2
 

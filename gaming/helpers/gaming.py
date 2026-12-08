@@ -9,6 +9,7 @@ import random
 import re
 from datetime import date
 from typing import Any
+from dataclasses import dataclass
 
 # Global variables
 mouth_open = "no"
@@ -38,6 +39,18 @@ auto_progress_state = {"last_check": 0.0, "last_press": 0.0}
 AUTO_PROGRESS_TICK_MS = 100
 
 _JSON_MISSING = object()
+
+
+@dataclass
+class _UntimedText:
+    """Duck-typed stand-in for talon-gaze-ocr's TimestampedText. A zero time range
+    makes gaze-ocr take a fresh screenshot instead of using the speech-time one."""
+    text: str
+    start: float = 0.0
+    end: float = 0.0
+
+    def __str__(self):
+        return self.text
 
 _BUTTON_PAIR_TO_COMPASS = {
     ("up", "up"): "north",
@@ -97,10 +110,10 @@ mod.setting(
 )
 
 mod.setting(
-    "ocr_click_delay",
+    "click_settle_delay",
     type=int,
     default=0,
-    desc="Delay in milliseconds between cursor arrival and click when using OCR click mode (R2 held)"
+    desc="ms to wait after the cursor reaches an OCR click target before super-clicking, so the game registers the hover (RPG Maker / streamed games need ~300)"
 )
 
 mod.setting(
@@ -112,13 +125,6 @@ mod.setting(
 
 # Separate context so this tag can't clobber the OCR tags kept in ctx.tags
 require_choose_ctx = Context()
-
-mod.setting(
-    "ocr_click_hold",
-    type=int,
-    default=0,
-    desc="Milliseconds to hold the mouse button down during OCR click mode. 0 = instant click. Games that poll input per frame (or run through an emulator) miss instant clicks and need a hold."
-)
 
 mod.setting(
     "ocr_release_advance_image",
@@ -836,18 +842,23 @@ class Actions:
         actions.user.apply_game_ocr_aliases()
         actions.user.move_cursor_to_text_and_do(text, actions.user.ocr_click_with_delay)
     def ocr_click_with_delay():
-        """Click with configurable delay and hold duration for OCR click mode"""
-        delay_ms = settings.get("user.ocr_click_delay")
-        hold_ms = settings.get("user.ocr_click_hold")
+        """Wait user.click_settle_delay ms for the game to register the hover, then super_click"""
+        delay_ms = settings.get("user.click_settle_delay")
         if delay_ms > 0:
-            actions.sleep(f"{delay_ms}ms")
-        print(f"OCR click: delay={delay_ms}ms hold={hold_ms}ms at {ctrl.mouse_pos()}")
-        if hold_ms > 0:
-            ctrl.mouse_click(button=0, down=True)
-            time.sleep(hold_ms / 1000)
-            ctrl.mouse_click(button=0, up=True)
-        else:
-            ctrl.mouse_click(button=0)
+            time.sleep(delay_ms / 1000)
+        print(f"OCR click: settle={delay_ms}ms hold={settings.get('user.super_click_duration')}s at {ctrl.mouse_pos()}")
+        actions.user.super_click()
+    def click_string(text: str):
+        """OCR-click a literal on-screen string (for macros in .talon files).
+        Takes a fresh screenshot, auto-picks the best match (no disambiguation overlay,
+        so the macro continues synchronously), waits user.click_settle_delay ms for the
+        hover to register, super-clicks, and raises if the text isn't found.
+        Waits 1s after clicking so calls can be chained without explicit sleeps."""
+        actions.user.apply_game_ocr_aliases()
+        actions.user.move_cursor_to_text_and_do(
+            _UntimedText(text), actions.user.ocr_click_with_delay, disambiguate=False
+        )
+        actions.sleep("1s")
     def game_click_spot(phrase: str):
         """Clicks a spot on the screen"""
         actions.user.move_to_spot(phrase)

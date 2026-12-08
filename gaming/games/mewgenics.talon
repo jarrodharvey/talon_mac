@@ -4,7 +4,7 @@ user.active_manual_game: mewgenics
 -
 
 settings():
-    user.ocr_click_delay = 200
+    user.click_settle_delay = 200
     user.super_click_duration = 0.8
     key_hold = 10
 
