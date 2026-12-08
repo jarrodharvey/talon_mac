@@ -36,6 +36,7 @@ parrot(kiss):
 ^speed$: user.set_repeat_button("x", 0.5)
 ^advance$: user.set_repeat_button("x", 2)
 ^slowly$: user.set_repeat_button("x", 5)
+^capture$: user.set_repeat_button("click", 0.5)
 
 ^walk$: user.set_global_variable("repeat_button_speed", 750)
 ^jog$: user.set_global_variable("repeat_button_speed", 500)
@@ -111,6 +112,7 @@ key(`):
 
 ^telephone$: 
     user.click_image("gold_gear.png")
+    user.set_repeat_button("z", 2)
 
 ^touch$: user.super_click()
 

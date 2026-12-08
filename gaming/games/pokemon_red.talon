@@ -105,6 +105,10 @@ quad:
 seek <user.prose>: user.scroll_to_word(prose, "down")
 seek up <user.prose>: user.scroll_to_word(prose, "up")
 
+^go <user.prose>$: 
+    key("x")
+    user.navigate_to_word("switch", false, 0, "x", false, 1)
+
 # Visual debug markers for pathfinding
 ^path debug [<user.prose>]$:
     target = prose or "Fight"
@@ -178,3 +182,8 @@ seek up <user.prose>: user.scroll_to_word(prose, "up")
     user.game_stop()
     user.betterinput_with_sleep("z | x | z", "500ms") 
 
+^fishing$: 
+    user.game_stop()
+    key("x:down")
+    key("backspace")
+    key("x:up")
