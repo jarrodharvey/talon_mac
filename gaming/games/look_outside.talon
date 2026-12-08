@@ -66,3 +66,14 @@ key(`):
 ^tiptoe$: user.set_global_variable("repeat_button_speed", 1000)
 
 ^door$: user.betterinput_with_sleep("return:2", "2s")
+
+^restart game$: 
+    user.restart_steam_game()
+    sleep(8s)
+    user.click_string("Options")
+    user.click_string("Fullscreen")
+    sleep(2s)
+    user.game_click_spot("outside back")
+    sleep(2s)
+    user.click_string("Continue")
+    
