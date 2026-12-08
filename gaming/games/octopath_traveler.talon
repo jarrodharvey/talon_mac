@@ -151,15 +151,6 @@ bang: key("return")
     user.game_stop()
     user.betterinput_with_sleep("i | s:2 | return", "500ms")
 
-^restart game$: 
-    key("alt-esc")
-    sleep(2s)   
-    user.click_image("steam_stop.png")
-    sleep(2s)   
-    user.click_image("steam_confirm.png")
-    sleep(5s)   
-    user.click_image("steam_play.png")
-
 ^grinding$: user.start_grinding("return", 200, "octopath_battle.png", 1000, "octopath_victory.png")
 
 ^formation$: key("space")

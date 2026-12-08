@@ -57,15 +57,5 @@ parrot(tch): user.click_image("citizen_leave.png")
 ^map$: user.game_click_spot("sleeper map")
 ^explore$: user.game_click_spot("sleeper explore")
 
-^restart game$: 
-    user.game_stop()
-    key("alt-escape")
-    sleep(1.5)
-    user.click_image("steam_stop.png")
-    sleep(1.5)
-    user.click_image("steam_confirm.png")
-    sleep(6)
-    user.click_image("steam_play.png")
-
 ^confirm$: user.click_image("sleep_confirm.png")
 ^menu$: key("escape")

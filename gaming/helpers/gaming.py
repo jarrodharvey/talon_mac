@@ -890,17 +890,63 @@ class Actions:
             time.sleep(delay_ms / 1000)
         print(f"OCR click: settle={delay_ms}ms hold={settings.get('user.super_click_duration')}s at {ctrl.mouse_pos()}")
         actions.user.super_click()
-    def click_string(text: str):
+    def click_string(text: str, instance: int = 0):
         """OCR-click a literal on-screen string (for macros in .talon files).
         Takes a fresh screenshot, auto-picks the best match (no disambiguation overlay,
         so the macro continues synchronously), waits user.click_settle_delay ms for the
         hover to register, super-clicks, and raises if the text isn't found.
+        instance=0 picks the match nearest the gaze/mouse; instance=N (1-based) picks the
+        Nth match in reading order (top-to-bottom, then left-to-right).
         Waits 1s after clicking so calls can be chained without explicit sleeps."""
         actions.user.apply_game_ocr_aliases()
-        actions.user.move_cursor_to_text_and_do(
-            _UntimedText(text), actions.user.ocr_click_with_delay, disambiguate=False
-        )
+        if instance <= 0:
+            actions.user.move_cursor_to_text_and_do(
+                _UntimedText(text), actions.user.ocr_click_with_delay, disambiguate=False
+            )
+        else:
+            from .pathfinding.ocr.text_detection import find_gaze_ocr_controller
+            controller = find_gaze_ocr_controller()
+            if controller is None:
+                raise RuntimeError("click_string: talon-gaze-ocr controller not found")
+            matches = controller.read_nearby().find_matching_words(text)
+            centred = [
+                ((m[0].left + m[-1].right) / 2, (m[0].top + m[-1].bottom) / 2, m[0].height,
+                 " ".join(w.text for w in m))
+                for m in matches
+            ]
+            # Reading order: group into rows (centre y within one text height of the
+            # row's first match), so a label sitting slightly higher on the same visual
+            # row as a button doesn't jump ahead of it.
+            centred.sort(key=lambda c: c[1])
+            rows = []
+            for c in centred:
+                if rows and abs(c[1] - rows[-1][0][1]) <= rows[-1][0][2]:
+                    rows[-1].append(c)
+                else:
+                    rows.append([c])
+            ordered = [c for row in rows for c in sorted(row, key=lambda c: c[0])]
+            print(f"click_string('{text}', {instance}): "
+                  + ", ".join(f"#{i + 1} '{c[3]}'@({c[0]:.0f},{c[1]:.0f})" for i, c in enumerate(ordered)))
+            if instance > len(ordered):
+                raise RuntimeError(
+                    f"click_string: wanted instance {instance} of '{text}' but found {len(ordered)}"
+                )
+            x, y = ordered[instance - 1][:2]
+            actions.mouse_move(x, y)
+            actions.user.ocr_click_with_delay()
         actions.sleep("1s")
+    def restart_steam_game():
+        """Restart the running Steam game (streamed via Moonlight): alt-esc to the Steam
+        library, click STOP, confirm, then click PLAY (first instance, since 'PLAY TIME'
+        also matches)."""
+        actions.user.game_stop()
+        actions.key("alt-esc")
+        actions.sleep("2s")
+        actions.user.click_string("STOP")
+        actions.sleep("1s")
+        actions.user.click_string("Confirm")
+        actions.sleep("5s")
+        actions.user.click_string("PLAY", 1)
     def game_click_spot(phrase: str):
         """Clicks a spot on the screen"""
         actions.user.move_to_spot(phrase)

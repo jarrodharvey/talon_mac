@@ -145,16 +145,6 @@ key(=):
 
 bang: key("space")
 
-^restart game$: 
-    user.game_stop()
-    key("alt-escape")
-    sleep(1.5)
-    user.click_image("steam_stop.png")
-    sleep(1.5)
-    user.click_image("steam_confirm.png")
-    sleep(6)
-    user.click_image("steam_play.png")
-
 ^airship$: key("k")
 
 # Sky Armor
