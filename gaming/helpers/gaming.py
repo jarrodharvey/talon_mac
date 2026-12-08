@@ -35,8 +35,10 @@ looking_around = "no"
 betterinput_cron_jobs = []
 # Battle auto-progress (runs only while gamepad south is held; see auto_progress_start)
 auto_progress_job = None
-auto_progress_state = {"last_check": 0.0, "last_press": 0.0}
+auto_progress_state = {"last_check": 0.0, "last_press": 0.0, "pending_press_at": None, "pending_text": "", "last_seen": 0.0}
 AUTO_PROGRESS_TICK_MS = 100
+# The chat indicator blinks/bobs; after it has been unseen this long, re-OCR to check whether the box changed
+AUTO_PROGRESS_NEW_BOX_GAP_S = 1.0
 
 _JSON_MISSING = object()
 
@@ -247,6 +249,20 @@ mod.setting(
 )
 
 mod.setting(
+    "ms_per_word",
+    type=int,
+    default=0,
+    desc="If > 0, auto-progress OCRs the text when a box appears and waits words * ms_per_word before pressing. 0 = press immediately."
+)
+
+mod.setting(
+    "auto_progress_text_region",
+    type=str,
+    default="",
+    desc="Optional 'x,y,w,h' window-fraction rect to OCR for ms_per_word. Empty = whole game content area."
+)
+
+mod.setting(
     "auto_progress_cooldown",
     type=int,
     default=800,
@@ -297,6 +313,14 @@ def parse_auto_progress_regions(regions_str: str, count: int, window_rect) -> li
         ))
     return rects
 
+def auto_progress_text_words() -> list:
+    """OCR the auto_progress_text_region (or the whole game content area) and return its words"""
+    region_str = settings.get("user.auto_progress_text_region")
+    if not region_str.strip():
+        return actions.user.ocr_words_in_region(None)
+    region = parse_auto_progress_regions(region_str, 1, ui.active_window().rect)[0]
+    return actions.user.ocr_words_in_region(region)
+
 def split_auto_progress_images(images: str) -> list:
     return [i.strip() for i in images.split(",") if i.strip()]
 
@@ -322,6 +346,24 @@ def auto_progress_tick():
         for image, region in zip(image_list, regions):
             if not actions.user.image_appeared_on_screen(image, region):
                 return
+        ms_per_word = settings.get("user.ms_per_word")
+        if ms_per_word > 0:
+            seen_gap = time.monotonic() - auto_progress_state["last_seen"]
+            auto_progress_state["last_seen"] = time.monotonic()
+            if auto_progress_state["pending_press_at"] is None or seen_gap > AUTO_PROGRESS_NEW_BOX_GAP_S:
+                words = auto_progress_text_words()
+                text = " ".join(words)
+                # Same text after a gap = indicator flicker on the same box; keep its timer.
+                # Different text = a new box (e.g. the old one was closed manually); restart.
+                if auto_progress_state["pending_press_at"] is None or text != auto_progress_state["pending_text"]:
+                    delay_ms = len(words) * ms_per_word
+                    auto_progress_state["pending_press_at"] = time.monotonic() + delay_ms / 1000
+                    auto_progress_state["pending_text"] = text
+                    print(f"auto_progress: {len(words)} words -> waiting {delay_ms}ms: {text}")
+                    return
+            if time.monotonic() < auto_progress_state["pending_press_at"]:
+                return
+            auto_progress_state["pending_press_at"] = None
         button = settings.get("user.auto_progress_button")
         actions.key(button)
         auto_progress_state["last_press"] = time.monotonic()
@@ -904,6 +946,8 @@ class Actions:
             cron.cancel(auto_progress_job)
         auto_progress_state["last_check"] = 0.0
         auto_progress_state["last_press"] = 0.0
+        auto_progress_state["pending_press_at"] = None
+        auto_progress_state["last_seen"] = 0.0
         auto_progress_job = cron.interval(f"{AUTO_PROGRESS_TICK_MS}ms", auto_progress_tick)
     def auto_progress_debug():
         """Print where each auto_progress_image matches in the active window (as window fractions) and whether it is inside its region"""
@@ -921,6 +965,10 @@ class Actions:
                 fw = m.width / win.width
                 fh = m.height / win.height
                 print(f"  match abs=({m.x:.0f},{m.y:.0f},{m.width:.0f},{m.height:.0f}) frac=({fx:.3f},{fy:.3f},{fw:.3f},{fh:.3f})")
+        ms_per_word = settings.get("user.ms_per_word")
+        if ms_per_word > 0:
+            words = auto_progress_text_words()
+            print(f"auto_progress_debug: {len(words)} words x {ms_per_word}ms = {len(words) * ms_per_word}ms: {' '.join(words)}")
     def auto_progress_stop():
         """Stop the battle auto-progress checker"""
         global auto_progress_job

@@ -5,6 +5,7 @@ Handles text coordinate detection, fuzzy matching, and homophone support.
 """
 
 from talon import Module, actions, settings
+from typing import Any
 
 # Import RapidFuzz for fuzzy text matching (same as talon-gaze-ocr).
 # It is vendored in talon-gaze-ocr/.subtrees, which gaze-ocr only puts on sys.path
@@ -287,6 +288,23 @@ def game_content_rect():
     print(f"OCR REGION: '{win.title}' window {rect} -> content {content}")
     return content
 
+def find_gaze_ocr_controller():
+    """talon-gaze-ocr's controller instance, or None if gaze-ocr hasn't loaded"""
+    for module_name, module in sys.modules.items():
+        if 'gaze_ocr' in module_name and hasattr(module, 'gaze_ocr_controller'):
+            return module.gaze_ocr_controller
+    return None
+
+def ocr_words_in_rect(rect):
+    """OCR rect (screen coords) and return the words containing at least one letter or digit"""
+    controller = find_gaze_ocr_controller()
+    if controller is None:
+        raise RuntimeError("ocr_words_in_rect: talon-gaze-ocr controller not found")
+    bbox = (int(rect.x), int(rect.y), int(rect.x + rect.width), int(rect.y + rect.height))
+    contents = controller.ocr_reader.read_screen(bbox)
+    return [w.text for row in ocr_rows(contents.result.lines) for w in row.words
+            if any(c.isalnum() for c in w.text)]
+
 def read_game_window(gaze_ocr_controller):
     """OCR only the active window's content area (no title bar, nothing outside the window).
     Stores the result as the controller's latest contents so latest_screen_contents() consumers see it."""
@@ -315,6 +333,11 @@ def filter_ocr_results(text_matches):
 
 @mod.action_class
 class OCRTextDetectionActions:
+    def ocr_words_in_region(region: Any = None) -> list:
+        """OCR region (screen Rect; default: the game window's content area) and return its words,
+        skipping tokens with no letters or digits"""
+        return ocr_words_in_rect(region if region is not None else game_content_rect())
+
     def get_text_coordinates(target_text: str, source_command: str = None):
         """Find coordinates of text using OCR with fuzzy matching support"""
         try:
@@ -322,40 +345,7 @@ class OCRTextDetectionActions:
             actions.user.disconnect_ocr_eye_tracker()
 
 
-            # Trigger OCR scan without visual overlay
-            
-            # Try different approaches to access the OCR controller
-            import sys
-            gaze_ocr_controller = None
-            
-            # Method 1: Check sys.modules for loaded gaze_ocr_talon
-            for module_name, module in sys.modules.items():
-                if 'gaze_ocr' in module_name and hasattr(module, 'gaze_ocr_controller'):
-                    gaze_ocr_controller = module.gaze_ocr_controller
-                    print(f"Found gaze_ocr_controller via sys.modules in: {module_name}")
-                    break
-            
-            # Method 2: Try accessing through globals 
-            if not gaze_ocr_controller:
-                import builtins
-                if hasattr(builtins, 'gaze_ocr_controller'):
-                    gaze_ocr_controller = builtins.gaze_ocr_controller
-                    print("Found gaze_ocr_controller in builtins")
-            
-            # Method 3: Try direct import approach
-            if not gaze_ocr_controller:
-                try:
-                    import importlib.util
-                    spec = importlib.util.spec_from_file_location(
-                        "gaze_ocr_talon", 
-                        "/Users/jarrod/.talon/user/talon-gaze-ocr/gaze_ocr_talon.py"
-                    )
-                    if spec and spec.loader:
-                        module = importlib.util.module_from_spec(spec)
-                        # Don't execute - just see if we can access existing instance
-                        print("Could load module spec, but need existing instance")
-                except Exception as e:
-                    print(f"Import approach failed: {e}")
+            gaze_ocr_controller = find_gaze_ocr_controller()
             
             if gaze_ocr_controller:
                 # Trigger OCR scan without overlay
@@ -520,15 +510,7 @@ class OCRTextDetectionActions:
             actions.user.disconnect_ocr_eye_tracker()
 
 
-            # Try different approaches to access the OCR controller
-            import sys
-            gaze_ocr_controller = None
-            
-            # Method 1: Check sys.modules for loaded gaze_ocr_talon
-            for module_name, module in sys.modules.items():
-                if 'gaze_ocr' in module_name and hasattr(module, 'gaze_ocr_controller'):
-                    gaze_ocr_controller = module.gaze_ocr_controller
-                    break
+            gaze_ocr_controller = find_gaze_ocr_controller()
             
             if gaze_ocr_controller:
                 # Trigger OCR scan without overlay
@@ -615,15 +597,7 @@ class OCRTextDetectionActions:
             actions.user.disconnect_ocr_eye_tracker()
 
 
-            # Try different approaches to access the OCR controller
-            import sys
-            gaze_ocr_controller = None
-            
-            # Method 1: Check sys.modules for loaded gaze_ocr_talon
-            for module_name, module in sys.modules.items():
-                if 'gaze_ocr' in module_name and hasattr(module, 'gaze_ocr_controller'):
-                    gaze_ocr_controller = module.gaze_ocr_controller
-                    break
+            gaze_ocr_controller = find_gaze_ocr_controller()
             
             if gaze_ocr_controller:
                 # Trigger OCR scan without overlay
@@ -823,15 +797,7 @@ class OCRTextDetectionActions:
             actions.user.disconnect_ocr_eye_tracker()
 
 
-            # Try different approaches to access the OCR controller
-            import sys
-            gaze_ocr_controller = None
-            
-            # Method 1: Check sys.modules for loaded gaze_ocr_talon
-            for module_name, module in sys.modules.items():
-                if 'gaze_ocr' in module_name and hasattr(module, 'gaze_ocr_controller'):
-                    gaze_ocr_controller = module.gaze_ocr_controller
-                    break
+            gaze_ocr_controller = find_gaze_ocr_controller()
             
             if gaze_ocr_controller:
                 # Trigger OCR scan without overlay
