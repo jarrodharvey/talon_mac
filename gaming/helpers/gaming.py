@@ -324,9 +324,41 @@ def auto_progress_text_words() -> list:
 def split_auto_progress_images(images: str) -> list:
     return [i.strip() for i in images.split(",") if i.strip()]
 
+def auto_progress_yielding() -> bool:
+    """True while other automation is running, so auto-progress skips its checks"""
+    return bool(grinding_job or conditional_image_job or conditional_image_delay_job or button_presser_job
+                or flash_state.get("active") or actions.user.pathfinding_navigation_active())
+
+AUTO_PROGRESS_HUD_ICON_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "hud_icons"))
+auto_progress_hud_state = None
+
+def set_auto_progress_hud(state):
+    """Show auto-progress state (active/paused/idle) on the HUD status bar; None removes the icon"""
+    global auto_progress_hud_state
+    if state == auto_progress_hud_state:
+        return
+    auto_progress_hud_state = state
+    print(f"auto_progress hud: {state}")
+    if state is None:
+        actions.user.hud_remove_status_icon("auto_progress")
+        return
+    icon = actions.user.hud_create_status_icon(
+        "auto_progress",
+        os.path.join(AUTO_PROGRESS_HUD_ICON_DIR, f"auto_progress_{state}.png"),
+        f"AP {state}",
+        f"Auto-progress {state}",
+    )
+    actions.user.hud_publish_status_icon("auto_progress", icon)
+
+def current_auto_progress_hud_state() -> str:
+    if not settings.get("user.auto_progress_images"):
+        return "idle"
+    return "paused" if auto_progress_yielding() else "active"
+
 def auto_progress_tick():
     """Cron tick: press auto_progress_button if every auto_progress_image is in its region of the active window"""
     try:
+        set_auto_progress_hud(current_auto_progress_hud_state())
         images = settings.get("user.auto_progress_images")
         if not images:
             return
@@ -337,8 +369,7 @@ def auto_progress_tick():
             return
         auto_progress_state["last_check"] = now
         # Yield to other automation so presses never stack
-        if (grinding_job or conditional_image_job or conditional_image_delay_job or button_presser_job
-                or flash_state.get("active") or actions.user.pathfinding_navigation_active()):
+        if auto_progress_yielding():
             return
         image_list = split_auto_progress_images(images)
         regions = parse_auto_progress_regions(
@@ -995,6 +1026,7 @@ class Actions:
         auto_progress_state["pending_press_at"] = None
         auto_progress_state["last_seen"] = 0.0
         auto_progress_job = cron.interval(f"{AUTO_PROGRESS_TICK_MS}ms", auto_progress_tick)
+        set_auto_progress_hud(current_auto_progress_hud_state())
     def auto_progress_debug():
         """Print where each auto_progress_image matches in the active window (as window fractions) and whether it is inside its region"""
         win = ui.active_window().rect
@@ -1021,6 +1053,7 @@ class Actions:
         if auto_progress_job:
             cron.cancel(auto_progress_job)
             auto_progress_job = None
+        set_auto_progress_hud(None)
     def start_grinding(action_button: str, interval: int, battle_image: str, dir_hold: int = 0, victory_image: str = "", key_hold: int = -1, uses_wasd: int = -1):
         """Start grinding in a game
 
