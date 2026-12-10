@@ -355,7 +355,7 @@ def auto_progress_hud_image(state: str) -> str:
     return name
 
 def set_auto_progress_hud(state):
-    """Show auto-progress state (active/paused/idle) on the HUD status bar; None removes the icon"""
+    """Show auto-progress state (active/paused/wait_NN) on the HUD status bar; None removes the icon"""
     global auto_progress_hud_state
     if state == auto_progress_hud_state:
         return
@@ -372,9 +372,10 @@ def set_auto_progress_hud(state):
     )
     actions.user.hud_publish_status_icon("auto_progress", icon)
 
-def current_auto_progress_hud_state() -> str:
+def current_auto_progress_hud_state():
+    # No icon at all for games that don't use auto-progress (None removes it)
     if not settings.get("user.auto_progress_images"):
-        return "idle"
+        return None
     if auto_progress_yielding():
         return "paused"
     pending_at = auto_progress_state["pending_press_at"]
