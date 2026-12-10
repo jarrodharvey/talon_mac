@@ -36,6 +36,7 @@ key(`): user.stop_and_press_key("return")
     user.betterinput_with_sleep("right | return", "500ms")
 
 ^dub$: user.betterinput_with_sleep("return:2", "500ms")
+^trip$: user.betterinput_with_sleep("return:3", "500ms")
 
 ^menu$: 
     user.game_stop()
@@ -71,7 +72,9 @@ key(`): user.stop_and_press_key("return")
     sleep(2s)
     user.click_string("Continue")
     
-^grab$: user.betterinput_with_sleep("return:3", "1000ms")
+^grab$: 
+    user.game_stop()
+    user.betterinput_with_sleep("return:3", "1000ms")
 
 ^equipment$: 
     user.game_stop()
