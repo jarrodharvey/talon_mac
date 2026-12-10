@@ -928,7 +928,9 @@ class Actions:
         hover to register, super-clicks, and raises if the text isn't found.
         instance=0 picks the match nearest the gaze/mouse; instance=N (1-based) picks the
         Nth match in reading order (top-to-bottom, then left-to-right).
-        Waits 1s after clicking so calls can be chained without explicit sleeps."""
+        Waits 500ms before the OCR screenshot (lets menus opened by a preceding key press
+        settle) and 500ms after clicking, so calls can be chained without explicit sleeps."""
+        actions.sleep("500ms")
         actions.user.apply_game_ocr_aliases()
         if instance <= 0:
             actions.user.move_cursor_to_text_and_do(
@@ -965,7 +967,7 @@ class Actions:
             x, y = ordered[instance - 1][:2]
             actions.mouse_move(x, y)
             actions.user.ocr_click_with_delay()
-        actions.sleep("1s")
+        actions.sleep("500ms")
     def restart_steam_game():
         """Restart the running Steam game (streamed via Moonlight): alt-esc to the Steam
         library, click STOP, confirm, then click PLAY (first instance, since 'PLAY TIME'
