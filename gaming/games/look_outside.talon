@@ -25,17 +25,7 @@ parrot(tch):
 ^dialogue$: user.set_repeat_button("space", 4)
 ^battle$: user.set_repeat_button("space", 1)
 
-key(`):
-    action_button = "return"
-    image_name = "look_outside_chat.png"
-    wait_time_ms = 4000
-    press_while_image_present = true
-    wait_before_ms = 1500
-    stop_other_jobs_first = true
-    initial_button = "return"
-    press_final_button = ""
-    flash_tolerance_ms = 3000
-    user.conditional_image_button_press(action_button, image_name, wait_time_ms, press_while_image_present, wait_before_ms, stop_other_jobs_first, initial_button, press_final_button, flash_tolerance_ms)
+key(`): user.stop_and_press_key("return")
 
 ^dang$: 
     user.game_stop()
@@ -45,18 +35,22 @@ key(`):
     user.game_stop()
     user.betterinput_with_sleep("right | return", "500ms")
 
-^dack$: user.betterinput_with_sleep("esc:2", "500ms")
-^quack$: user.betterinput_with_sleep("esc:4", "500ms")
-
 ^dub$: user.betterinput_with_sleep("return:2", "500ms")
 
-^menu$: key("esc")
+^menu$: 
+    user.game_stop()
+    key("esc")
 
 ^save game$: 
+    # Pick a random save slot so that you always have multiple saves
+    save_number = user.random_int(0,19)
+    user.game_stop()
     key("esc")
     sleep(2s)
     user.click_string("Save")
-    user.click_string("File 1")
+    key("down")
+    repeat(save_number)
+    key("return")
     sleep(2s)
     key("escape")
 
@@ -77,6 +71,26 @@ key(`):
     sleep(2s)
     user.click_string("Continue")
     
+^grab$: user.betterinput_with_sleep("return:3", "1000ms")
+
+^equipment$: 
+    user.game_stop()
+    key("escape")
+    user.click_string("Equip")
+    sleep(1s)
+
+^dash$: 
+    user.game_stop()
+    key("escape")
+    user.click_string("Options")
+    user.click_string("Always Dash")
+    user.betterinput_with_sleep("esc:2", "250ms")
+
+^inventory$: 
+    user.game_stop()
+    key("esc")
+    user.click_string("Item")
+    key("return")
 
 ^game$:
     # Press escape until the in-game menu (hamburger) button is visible, no need for
