@@ -77,3 +77,8 @@ key(`):
     sleep(2s)
     user.click_string("Continue")
     
+
+^game$:
+    # Press escape until the in-game menu (hamburger) button is visible, no need for
+    # dack/track/quack
+    user.conditional_image_button_press("escape", "look_outside_menu_button.png", 500, false)
