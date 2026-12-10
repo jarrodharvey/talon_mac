@@ -1,4 +1,4 @@
-from talon import Module, actions, cron, storage, app, ctrl, settings, Context, ui
+from talon import Module, actions, cron, storage, app, ctrl, settings, Context, ui, skia
 from talon.types import Rect
 import json
 import time
@@ -35,8 +35,13 @@ looking_around = "no"
 betterinput_cron_jobs = []
 # Battle auto-progress (runs only while gamepad south is held; see auto_progress_start)
 auto_progress_job = None
-auto_progress_state = {"last_check": 0.0, "last_press": 0.0, "pending_press_at": None, "pending_text": "", "last_seen": 0.0}
+auto_progress_state = {"last_check": 0.0, "last_press": 0.0, "pending_press_at": None, "pending_total": 0.0, "pending_text": "", "last_seen": 0.0}
 AUTO_PROGRESS_TICK_MS = 100
+# Number of countdown ring steps in hud_icons/auto_progress_wait_NN.png (see make_progress_frames.sh)
+AUTO_PROGRESS_RING_FRAMES = 32
+# Keep showing the ring this long after the chat indicator was last seen. It blinks and is only
+# sampled every auto_progress_interval, so it can go unseen for >1s even while the box is open.
+AUTO_PROGRESS_RING_HOLD_S = 3.0
 # The chat indicator blinks/bobs; after it has been unseen this long, re-OCR to check whether the box changed
 AUTO_PROGRESS_NEW_BOX_GAP_S = 1.0
 
@@ -331,6 +336,23 @@ def auto_progress_yielding() -> bool:
 
 AUTO_PROGRESS_HUD_ICON_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "hud_icons"))
 auto_progress_hud_state = None
+# talon_hud caches images by name for the life of the process; a per-load suffix means saving
+# this file re-reads the PNGs (e.g. after re-running hud_icons/make_progress_frames.sh)
+_AUTO_PROGRESS_ICON_LOAD_ID = int(time.time())
+
+def auto_progress_hud_image(state: str) -> str:
+    """Register auto_progress_{state}.png (+ @2x) in the HUD theme so retina screens get the
+    @2x file (talon_hud only resolves @2x variants for registered names, not file paths).
+    Returns the registered image name."""
+    name = f"{AUTO_PROGRESS_HUD_ICON_DIR}/auto_progress_{state}#{_AUTO_PROGRESS_ICON_LOAD_ID}"
+    theme = actions.user.hud_get_theme()
+    # Re-check every time: switching HUD theme creates a new theme without our images
+    if theme.get_image(name) is None:
+        base = os.path.join(AUTO_PROGRESS_HUD_ICON_DIR, f"auto_progress_{state}")
+        theme.register_image(name, skia.Image.load(f"{base}.png"))
+        if os.path.isfile(f"{base}@2x.png"):
+            theme.register_image(f"{name}@2x", skia.Image.load(f"{base}@2x.png"))
+    return name
 
 def set_auto_progress_hud(state):
     """Show auto-progress state (active/paused/idle) on the HUD status bar; None removes the icon"""
@@ -344,7 +366,7 @@ def set_auto_progress_hud(state):
         return
     icon = actions.user.hud_create_status_icon(
         "auto_progress",
-        os.path.join(AUTO_PROGRESS_HUD_ICON_DIR, f"auto_progress_{state}.png"),
+        auto_progress_hud_image(state),
         f"AP {state}",
         f"Auto-progress {state}",
     )
@@ -353,7 +375,17 @@ def set_auto_progress_hud(state):
 def current_auto_progress_hud_state() -> str:
     if not settings.get("user.auto_progress_images"):
         return "idle"
-    return "paused" if auto_progress_yielding() else "active"
+    if auto_progress_yielding():
+        return "paused"
+    pending_at = auto_progress_state["pending_press_at"]
+    now = time.monotonic()
+    # ms_per_word countdown: show a ring filling up until the press, while the box is still on screen
+    if pending_at is not None and now - auto_progress_state["last_seen"] <= AUTO_PROGRESS_RING_HOLD_S:
+        total = auto_progress_state["pending_total"]
+        fraction = 1.0 if total <= 0 else 1.0 - (pending_at - now) / total
+        frame = max(0, min(AUTO_PROGRESS_RING_FRAMES, int(fraction * AUTO_PROGRESS_RING_FRAMES)))
+        return f"wait_{frame:02d}"
+    return "active"
 
 def auto_progress_tick():
     """Cron tick: press auto_progress_button if every auto_progress_image is in its region of the active window"""
@@ -389,8 +421,10 @@ def auto_progress_tick():
                 if auto_progress_state["pending_press_at"] is None or text != auto_progress_state["pending_text"]:
                     delay_ms = len(words) * ms_per_word
                     auto_progress_state["pending_press_at"] = time.monotonic() + delay_ms / 1000
+                    auto_progress_state["pending_total"] = delay_ms / 1000
                     auto_progress_state["pending_text"] = text
                     print(f"auto_progress: {len(words)} words -> waiting {delay_ms}ms: {text}")
+                    set_auto_progress_hud(current_auto_progress_hud_state())
                     return
             if time.monotonic() < auto_progress_state["pending_press_at"]:
                 return
@@ -399,6 +433,7 @@ def auto_progress_tick():
         actions.key(button)
         auto_progress_state["last_press"] = time.monotonic()
         print(f"auto_progress: all of [{images}] visible, pressed {button}")
+        set_auto_progress_hud(current_auto_progress_hud_state())
     except Exception as e:
         print(f"auto_progress_tick error: {e!r}")
         raise
@@ -1026,6 +1061,7 @@ class Actions:
         auto_progress_state["last_check"] = 0.0
         auto_progress_state["last_press"] = 0.0
         auto_progress_state["pending_press_at"] = None
+        auto_progress_state["pending_total"] = 0.0
         auto_progress_state["last_seen"] = 0.0
         auto_progress_job = cron.interval(f"{AUTO_PROGRESS_TICK_MS}ms", auto_progress_tick)
         set_auto_progress_hud(current_auto_progress_hud_state())
