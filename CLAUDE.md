@@ -14,6 +14,8 @@ After cloning this repo into `~/.talon/user/jarrod/`, recreate the symlink so Cl
 
 ```bash
 ln -s jarrod/CLAUDE.md ~/.talon/user/CLAUDE.md
+mkdir -p ~/.talon/user/.claude/skills
+ln -s ../../jarrod/.claude/skills/menu-icons ~/.talon/user/.claude/skills/menu-icons
 ```
 
 ### Directory Structure
