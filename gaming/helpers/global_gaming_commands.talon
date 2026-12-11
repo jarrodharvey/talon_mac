@@ -10,3 +10,5 @@ mode: user.game
     key("ctrl-alt-shift-q")
 
 ^restart game$: user.restart_steam_game()
+
+^moon paste$: key(ctrl-alt-shift-v)
