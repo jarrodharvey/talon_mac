@@ -380,6 +380,13 @@ def auto_progress_yielding() -> bool:
     return bool(grinding_job or conditional_image_job or conditional_image_delay_job or button_presser_job
                 or flash_state.get("active") or actions.user.pathfinding_navigation_active())
 
+def reset_auto_progress_countdown():
+    """Forget any pending ms_per_word countdown so the next box starts its own timer"""
+    auto_progress_state["pending_press_at"] = None
+    auto_progress_state["pending_total"] = 0.0
+    auto_progress_state["pending_text"] = ""
+    auto_progress_state["last_seen"] = 0.0
+
 AUTO_PROGRESS_HUD_ICON_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "hud_icons"))
 auto_progress_hud_state = None
 # talon_hud caches images by name for the life of the process; a per-load suffix means saving
@@ -606,6 +613,9 @@ class Actions:
         cron.cancel(conditional_image_delay_job)
         conditional_image_delay_job = None
         flash_state["active"] = False
+        # Abort any ms_per_word countdown so its remaining time isn't carried into the next box
+        reset_auto_progress_countdown()
+        set_auto_progress_hud(current_auto_progress_hud_state())
         actions.user.betterinput_cron_cancel()
         actions.user.stop_continuous_navigation()
         actions.user.stop_scroll_to_word()
@@ -1116,9 +1126,7 @@ class Actions:
             cron.cancel(auto_progress_job)
         auto_progress_state["last_check"] = 0.0
         auto_progress_state["last_press"] = 0.0
-        auto_progress_state["pending_press_at"] = None
-        auto_progress_state["pending_total"] = 0.0
-        auto_progress_state["last_seen"] = 0.0
+        reset_auto_progress_countdown()
         auto_progress_job = cron.interval(f"{AUTO_PROGRESS_TICK_MS}ms", auto_progress_tick)
         set_auto_progress_hud(current_auto_progress_hud_state())
     def auto_progress_debug():
