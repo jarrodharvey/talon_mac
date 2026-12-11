@@ -11,12 +11,8 @@ parrot(raspberry):
     user.super_click(0.01)
     user.super_click(0.01)
 
-face(jaw_open:start): 
-    user.set_global_variable("mouth_open", "yes")
-    user.eye_tracker_off()
-face(jaw_open:stop): 
-    user.set_global_variable("mouth_open", "no")
-    user.eye_tracker_on()
+face(jaw_open:start): user.mouth_open_start()
+face(jaw_open:stop): user.mouth_open_stop()
 
 parrot(kiss):
     mouse_click(1)

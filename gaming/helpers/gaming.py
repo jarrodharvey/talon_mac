@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 # Global variables
 mouth_open = "no"
+mouth_resume_job = None
 mouse_dragging = "no"
 cron_left_eye_closed = None
 cron_right_eye_closed = None
@@ -109,6 +110,13 @@ mod.setting(
     type=int,
     default=7,
     desc="Controls the speed at which a character moves in a game"
+)
+
+mod.setting(
+    "mouth_open_resume_delay",
+    type=int,
+    default=400,
+    desc="Milliseconds the mouth must stay closed before eye tracking resumes. Debounces flickery jaw_open detection"
 )
 
 mod.setting(
@@ -290,6 +298,13 @@ mod.setting(
     default=800,
     desc="Milliseconds after an auto-progress press before checking again"
 )
+
+def _mouth_resume():
+    global mouth_open, mouth_resume_job
+    mouth_resume_job = None
+    mouth_open = "no"
+    print("mouth closed: resuming eye tracking")
+    actions.tracking.control_toggle(True)
 
 @mod.scope
 def eye_tracker_active():
@@ -647,6 +662,23 @@ class Actions:
     def eye_tracker_off(): 
         """Turns off the eye tracker"""
         actions.tracking.control_toggle(False)
+    def mouth_open_start():
+        """Mouth opened: pause eye tracking (cancels any pending resume)"""
+        global mouth_open, mouth_resume_job
+        if mouth_resume_job:
+            cron.cancel(mouth_resume_job)
+            mouth_resume_job = None
+        if mouth_open == "yes":
+            return
+        print("mouth open: pausing eye tracking")
+        mouth_open = "yes"
+        actions.tracking.control_toggle(False)
+    def mouth_open_stop():
+        """Mouth closed: resume eye tracking once it has stayed closed for user.mouth_open_resume_delay ms"""
+        global mouth_resume_job
+        if mouth_resume_job:
+            cron.cancel(mouth_resume_job)
+        mouth_resume_job = cron.after(f"{settings.get('user.mouth_open_resume_delay')}ms", _mouth_resume)
     def walk(arrow_dir: str):
         """Walk in a direction: tap the key, or hold it for user.arrow_hold_time seconds"""
         hold_time = settings.get("user.arrow_hold_time")
