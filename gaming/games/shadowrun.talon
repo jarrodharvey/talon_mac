@@ -9,10 +9,9 @@ settings():
     user.ms_per_word = 350
     # Greyed-out ellipsis (dialogue choices showing) scores ~19; yellow should be well below
     user.image_color_tolerance = 10
-    # Camera only pans while an arrow is held; "left five" = five holds of this length
-    user.arrow_hold_time = 0.5
+    user.travel_distance = 2
 
-tag(): user.user_arrows
+tag(): user.pan_camera
 
 parrot(click):
     user.game_stop()
@@ -50,7 +49,7 @@ parrot(tch):
 
 
 ^character$: key("c")
-^quick save$: key("f5")
+^save game$: key("f5")
 
 ^centre$: user.click_image("shadowrun_centre_camera.png")
 
@@ -58,3 +57,13 @@ parrot(tch):
 
 ^spellbook$: key("q")
 ^backpack$: key("e")
+^cycle$: key("tab")
+
+^bang$: user.super_click()
+
+# EnemyHighlight BepInEx plugin on Beagler (source: ~/Developer/dragonfall-enemy-highlight)
+^enemy glow$: key("f6")
+
+^resolution$: key("f8")
+
+^turn$: key("shift-return") 

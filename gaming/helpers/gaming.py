@@ -102,6 +102,7 @@ mod.tag("8bitdo_3d_staggered", "Used for 8bitdo selite controller")
 mod.tag("wasd_directions_3d_staggered", "Used for 8bitdo selite controller")
 mod.tag("pathfinding_cubes", "Tag for games that support cubes pathfinding navigation")
 mod.tag("panning", "Tag for panning the camera in RTS style games")
+mod.tag("pan_camera", "Arrow-key camera panning with timed pulses, including diagonals (next/socks/now/swish)")
 
 mod.setting(
     "travel_distance",
