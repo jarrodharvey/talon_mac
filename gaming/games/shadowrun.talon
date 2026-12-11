@@ -6,7 +6,7 @@ user.active_manual_game: shadowrun
 settings():
     user.auto_progress_images = "shadowrun_chat.png"
     user.auto_progress_button = "return"
-    user.ms_per_word = 350
+    user.ms_per_word = 400
     # Greyed-out ellipsis (dialogue choices showing) scores ~19; yellow should be well below
     user.image_color_tolerance = 10
     user.travel_distance = 2
@@ -61,9 +61,19 @@ parrot(tch):
 
 ^bang$: user.super_click()
 
-# EnemyHighlight BepInEx plugin on Beagler (source: ~/Developer/dragonfall-enemy-highlight)
+# EnemyHighlight BepInEx plugin on Beagler (source: ~/Developer/dragonfall-mods)
 ^enemy glow$: key("f6")
+^glow brighter$: key("home")
+^glow darker$: key("end")
+
+# DialogueFont BepInEx plugin on Beagler (source: ~/Developer/dragonfall-mods)
+^big text$: key("insert")
+^text bigger$: key("pageup")
+^text smaller$: key("pagedown")
+^next font$: key("f4")
 
 ^resolution$: key("f8")
 
 ^turn$: key("shift-return") 
+
+^weapon <number_small>$: key("{number_small}")
