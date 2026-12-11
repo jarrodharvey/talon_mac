@@ -7,8 +7,12 @@ settings():
     user.auto_progress_images = "shadowrun_chat.png"
     user.auto_progress_button = "return"
     user.ms_per_word = 350
+    # Greyed-out ellipsis (dialogue choices showing) scores ~19; yellow should be well below
+    user.image_color_tolerance = 10
+    # Camera only pans while an arrow is held; "left five" = five holds of this length
+    user.arrow_hold_time = 0.5
 
-tag(): user.cardinal_directions
+tag(): user.user_arrows
 
 parrot(click):
     user.game_stop()
@@ -40,20 +44,17 @@ parrot(tch):
     repeat(100)
 ^zoom out$: 
     user.mouse_scroll_up()
-    repeat(5)
+    repeat(100)
 
 # Menu icons (templates in gaming/images_to_click/shadowrun_*.png)
-^help$: 
-    key("esc")
-    user.click_image("shadowrun_help.png")
-^objectives$: 
-    user.click_image("shadowrun_objectives.png")
-^character$: 
-    key("esc")
-    user.click_image("shadowrun_character.png")
-^inventory$: 
-    key("esc")
-    user.click_image("shadowrun_gear.png")
-^save menu$: 
-    key("esc")
-    user.click_image("shadowrun_save.png")
+
+
+^character$: key("c")
+^quick save$: key("f5")
+
+^centre$: user.click_image("shadowrun_centre_camera.png")
+
+^door$: user.click_image("shadowrun_door.png")
+
+^spellbook$: key("q")
+^backpack$: key("e")

@@ -1,4 +1,5 @@
-from talon import Module, actions, cron, storage, app, ctrl, settings, Context, ui, skia
+from talon import Module, actions, cron, storage, app, ctrl, settings, Context, ui, skia, screen
+import numpy as np
 from talon.types import Rect
 import json
 import time
@@ -107,6 +108,13 @@ mod.setting(
     type=int,
     default=7,
     desc="Controls the speed at which a character moves in a game"
+)
+
+mod.setting(
+    "arrow_hold_time",
+    type=float,
+    default=0.0,
+    desc="Seconds user.walk holds an arrow key down (user_arrows tag). 0 = plain tap. Games that pan only while a key is held (e.g. Shadowrun) need > 0"
 )
 
 mod.setting(
@@ -232,6 +240,14 @@ mod.setting(
 )
 
 mod.setting(
+    "image_color_tolerance",
+    type=int,
+    default=-1,
+    desc="If >= 0, image_appeared_on_screen also requires each template match's colours to be within this "
+         "mean absolute RGB difference (0-255) of the template. -1 = disabled (shape-only matching)."
+)
+
+mod.setting(
     "auto_progress_button",
     type=str,
     default="",
@@ -325,6 +341,35 @@ def auto_progress_text_words() -> list:
         return actions.user.ocr_words_in_region(None)
     region = parse_auto_progress_regions(region_str, 1, ui.active_window().rect)[0]
     return actions.user.ocr_words_in_region(region)
+
+_template_rgb_cache = {}
+
+def _template_rgb(template_path: str):
+    """Template pixels as float RGB (alpha dropped), loaded once per path"""
+    if template_path not in _template_rgb_cache:
+        _template_rgb_cache[template_path] = np.array(skia.Image.load(template_path))[..., :3].astype(float)
+    return _template_rgb_cache[template_path]
+
+def image_color_diff(template_path: str, match_rect) -> float:
+    """Mean absolute RGB difference (0-255) between the template and the screen under match_rect"""
+    tmpl = _template_rgb(template_path)
+    cap = np.array(screen.capture(match_rect.x, match_rect.y, match_rect.width, match_rect.height, retina=True))[..., :3].astype(float)
+    th, tw = tmpl.shape[:2]
+    if cap.shape[:2] != (th, tw):
+        rows = (np.arange(th) * cap.shape[0] / th).astype(int)
+        cols = (np.arange(tw) * cap.shape[1] / tw).astype(int)
+        cap = cap[rows][:, cols]
+    return float(np.abs(cap - tmpl).mean())
+
+def find_image_matches(image: str, region=None) -> list:
+    """Template matches for an images_to_click image; with image_color_tolerance >= 0,
+    matches whose colours differ too much from the template are dropped"""
+    path = f"{images_to_click_location}{image}"
+    matches = actions.user.mouse_helper_find_template_relative(path, 0, 0, region)
+    tolerance = settings.get("user.image_color_tolerance")
+    if tolerance < 0:
+        return matches
+    return [m for m in matches if image_color_diff(path, m) <= tolerance]
 
 def split_auto_progress_images(images: str) -> list:
     return [i.strip() for i in images.split(",") if i.strip()]
@@ -592,8 +637,14 @@ class Actions:
         """Turns off the eye tracker"""
         actions.tracking.control_toggle(False)
     def walk(arrow_dir: str):
-        """Walk in a direction"""
-        actions.key(f"{arrow_dir}")
+        """Walk in a direction: tap the key, or hold it for user.arrow_hold_time seconds"""
+        hold_time = settings.get("user.arrow_hold_time")
+        if hold_time > 0:
+            actions.key(f"{arrow_dir}:down")
+            time.sleep(hold_time)
+            actions.key(f"{arrow_dir}:up")
+        else:
+            actions.key(f"{arrow_dir}")
         time.sleep(0.3)
     def diagonal(dir1: str, dir2: str, held_time: float = 0, hold: str = False, stop_self: bool = True, rmb: bool = False):
         """Travel diagonally in a game. If rmb=True, drive RMB compass movement instead of keys."""
@@ -1056,8 +1107,7 @@ class Actions:
     def image_appeared_on_screen(image: str, region: Any = None):
         """Detects if an image appears on screen (optionally only within region)"""
         # returns true with a specific image of piece on the screen.
-        image_coordinates = actions.user.mouse_helper_find_template_relative(f"{images_to_click_location}{image}", 0, 0, region)
-        return(len(image_coordinates) > 0)
+        return len(find_image_matches(image, region)) > 0
     def auto_progress_start():
         """Start the battle auto-progress checker (press auto_progress_button when all auto_progress_images are visible)"""
         global auto_progress_job
@@ -1075,7 +1125,8 @@ class Actions:
         win = ui.active_window().rect
         image_list = split_auto_progress_images(settings.get("user.auto_progress_images"))
         regions = parse_auto_progress_regions(settings.get("user.auto_progress_regions"), len(image_list), win)
-        print(f"auto_progress_debug: window {win}")
+        tolerance = settings.get("user.image_color_tolerance")
+        print(f"auto_progress_debug: window {win} image_color_tolerance={tolerance}")
         for image, region in zip(image_list, regions):
             matches = actions.user.mouse_helper_find_template_relative(f"{images_to_click_location}{image}", 0, 0, win)
             in_region = actions.user.image_appeared_on_screen(image, region)
@@ -1085,7 +1136,9 @@ class Actions:
                 fy = (m.y - win.y) / win.height
                 fw = m.width / win.width
                 fh = m.height / win.height
-                print(f"  match abs=({m.x:.0f},{m.y:.0f},{m.width:.0f},{m.height:.0f}) frac=({fx:.3f},{fy:.3f},{fw:.3f},{fh:.3f})")
+                diff = image_color_diff(f"{images_to_click_location}{image}", m)
+                passes = "n/a" if tolerance < 0 else diff <= tolerance
+                print(f"  match abs=({m.x:.0f},{m.y:.0f},{m.width:.0f},{m.height:.0f}) frac=({fx:.3f},{fy:.3f},{fw:.3f},{fh:.3f}) color_diff={diff:.1f} passes_color={passes}")
         ms_per_word = settings.get("user.ms_per_word")
         if ms_per_word > 0:
             words = auto_progress_text_words()
