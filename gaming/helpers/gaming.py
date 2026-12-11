@@ -703,7 +703,11 @@ class Actions:
         finally:
             ctrl.mouse_click(button=0, up=True)
     def click_image(image_name: str):
-        """Clicks on an image and notifies if the click fails."""
+        """Clicks on an image and notifies if the click fails.
+        Waits 1s before template matching (lets menus opened by a preceding key press
+        settle) and 1s after clicking (also on failure), so calls can be chained without
+        explicit sleeps."""
+        actions.sleep("1s")
         try:
             # Move cursor away so it doesn't obscure template matching detection
             actions.mouse_move(0, 0)
@@ -711,9 +715,9 @@ class Actions:
             actions.user.mouse_helper_move_image_relative(images_to_click_location + image_name)
             time.sleep(1)
             actions.user.super_click()
-            time.sleep(1)
         except Exception as e:
             app.notify(f"Failed to click the image: {image_name}. Error: {str(e)}")
+        time.sleep(1)
 
     def start_image_click(image_name: str, interval: float):
         """Start repeatedly clicking an image at the given interval"""
