@@ -1437,6 +1437,22 @@ class Actions:
             except:
                 pass
         betterinput_cron_jobs = []
+
+    def game_scroll(direction: str, ticks: int, interval: str = "30ms"):
+        """Scroll one wheel notch at a time with a pause between notches.
+        Streamed games (Moonlight) coalesce rapid bursts of wheel events into
+        roughly one notch, so each notch needs its own gap to register.
+        direction: "up" or "down" (wheel direction, as in mouse_scroll_up/down)."""
+        if direction == "up":
+            scroll = actions.user.mouse_scroll_up
+        elif direction == "down":
+            scroll = actions.user.mouse_scroll_down
+        else:
+            raise ValueError(f"game_scroll: invalid direction {direction!r}")
+        for _ in range(int(ticks)):
+            scroll()
+            actions.sleep(interval)
+
     def simple_math(expression: str) -> float:
         """Evaluates a simple math expression and returns the result"""
         try:
