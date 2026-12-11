@@ -106,6 +106,13 @@ mod.tag("panning", "Tag for panning the camera in RTS style games")
 mod.tag("pan_camera", "Arrow-key camera panning with timed pulses, including diagonals (next/socks/now/swish)")
 
 mod.setting(
+    "gamepad_east_enabled",
+    type=bool,
+    default=True,
+    desc="If false, the gamepad east button does nothing (no button_interval.json action on press, no game_stop on release)"
+)
+
+mod.setting(
     "travel_distance",
     type=int,
     default=7,
@@ -946,8 +953,17 @@ class Actions:
             actions.key("up")
         elif brow_direction == "down":
             actions.key("down")
+    def gamepad_east_up():
+        """Actions taken when the east button on the gamepad is released"""
+        if not settings.get("user.gamepad_east_enabled"):
+            return
+        actions.user.game_stop()
+
     def gamepad_east_down():
         """Actions taken when the east button on the gamepad is pressed"""
+        if not settings.get("user.gamepad_east_enabled"):
+            print("EAST DOWN: disabled by user.gamepad_east_enabled")
+            return
         print("EAST DOWN: handler fired")
         config_path = "/Users/jarrod/.talon/user/jarrod/gaming/helpers/button_interval.json"
         button_to_press = actions.user.get_value_from_json_file(config_path, "button")

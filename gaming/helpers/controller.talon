@@ -26,9 +26,11 @@ gamepad(south:up):
 #   grinding     - run start_grinding (button, interval ms, battle_image, dir_hold, victory_image) while east is held
 #   key (default) - press `button` every `interval` seconds, held for `key_hold` ms
 # Releasing east (below) calls game_stop(), which cancels whatever was started.
+# Set user.gamepad_east_enabled = false to disable both press and release. Put it in a context WITHOUT
+# mode: user.game (e.g. games/shadowrun_gamepad.talon), since gamepad buttons fire outside game mode too.
 gamepad(east:down): user.gamepad_east_down()
 
-gamepad(east:up): user.game_stop()
+gamepad(east:up): user.gamepad_east_up()
 
 gamepad(west:down):
     user.game_stop()
