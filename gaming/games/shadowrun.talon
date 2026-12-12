@@ -21,6 +21,12 @@ parrot(tch):
     user.game_stop()
     key("esc")
 
+^bang [<number_small>]$: 
+    user.super_click()
+    count = number_small or 1
+    count = count - 1
+    repeat(count)
+
 # Moonlight coalesces burst wheel events, so scroll one spaced notch at a time.
 # ~63px per notch on the karma screen; 9 notches = one page (last visible row becomes the top row).
 ^scroll [<number_small>]$:
@@ -59,7 +65,6 @@ parrot(tch):
 ^backpack$: key("e")
 ^cycle$: key("tab")
 
-^bang$: user.super_click()
 
 # EnemyHighlight BepInEx plugin on Beagler (source: ~/Developer/dragonfall-mods)
 ^enemy glow$: key("f6")
@@ -77,3 +82,6 @@ parrot(tch):
 ^turn$: key("shift-return") 
 
 ^weapon <number_small>$: key("{number_small}")
+
+face(brow_outer_up_left:start): key("alt:down")
+face(brow_outer_up_left:stop): key("alt:up")
