@@ -37,7 +37,7 @@ looking_around = "no"
 betterinput_cron_jobs = []
 # Battle auto-progress (runs only while gamepad south is held; see auto_progress_start)
 auto_progress_job = None
-auto_progress_state = {"last_check": 0.0, "last_press": 0.0, "pending_press_at": None, "pending_total": 0.0, "pending_text": "", "last_seen": 0.0}
+auto_progress_state = {"last_check": 0.0, "last_press": 0.0, "pending_press_at": None, "pending_total": 0.0, "pending_text": "", "last_seen": 0.0, "settle_count": -1}
 AUTO_PROGRESS_TICK_MS = 100
 # Number of countdown ring steps in hud_icons/auto_progress_wait_NN.png (see make_progress_frames.sh)
 AUTO_PROGRESS_RING_FRAMES = 32
@@ -408,6 +408,7 @@ def reset_auto_progress_countdown():
     auto_progress_state["pending_total"] = 0.0
     auto_progress_state["pending_text"] = ""
     auto_progress_state["last_seen"] = 0.0
+    auto_progress_state["settle_count"] = -1
 
 AUTO_PROGRESS_HUD_ICON_DIR = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "hud_icons"))
 auto_progress_hud_state = None
@@ -495,6 +496,14 @@ def auto_progress_tick():
                 # Same text after a gap = indicator flicker on the same box; keep its timer.
                 # Different text = a new box (e.g. the old one was closed manually); restart.
                 if auto_progress_state["pending_press_at"] is None or text != auto_progress_state["pending_text"]:
+                    # The chat indicator appears before the box's text has finished drawing (e.g. right
+                    # after picking a dialogue option), so an early OCR sees only the speaker name or
+                    # nothing. Only start the timer once two consecutive reads give the same non-zero
+                    # word count (counts, not text, so OCR jitter like "2 3" vs "2/3" still settles).
+                    if not words or len(words) != auto_progress_state["settle_count"]:
+                        auto_progress_state["settle_count"] = len(words)
+                        print(f"auto_progress: text settling ({len(words)} words): {text}")
+                        return
                     delay_ms = len(words) * ms_per_word
                     auto_progress_state["pending_press_at"] = time.monotonic() + delay_ms / 1000
                     auto_progress_state["pending_total"] = delay_ms / 1000
@@ -508,6 +517,7 @@ def auto_progress_tick():
         button = settings.get("user.auto_progress_button")
         actions.key(button)
         auto_progress_state["last_press"] = time.monotonic()
+        auto_progress_state["settle_count"] = -1
         print(f"auto_progress: all of [{images}] visible, pressed {button}")
         set_auto_progress_hud(current_auto_progress_hud_state())
     except Exception as e:
