@@ -55,6 +55,21 @@ parrot(tch):
 
 
 ^character$: key("c")
+^inventory$: key("g")
+
+^car [<number_small>]$: 
+    count = number_small or 1
+    count = count - 1
+    user.click_image("shadowrun_next_character.png")
+    user.super_click()
+    repeat(count)
+^previous [<number_small>]$: 
+    count = number_small or 1
+    count = count - 1
+    user.click_image("shadowrun_previous_character.png")
+    user.super_click()
+    repeat(count)
+
 ^save game$: key("f5")
 
 ^centre$: user.click_image("shadowrun_centre_camera.png")
