@@ -915,6 +915,11 @@ class Actions:
         for i in range(times):
             actions.key(key)
             time.sleep(interval)
+    def press_digits(digits: str, interval: float = 0.05):
+        """Press each character of a digit string as an individual key (keypad entry)"""
+        for ch in digits:
+            actions.key(ch)
+            time.sleep(interval)
     def hold_key(key: str, duration_ms: int):
         """Hold a key down for a specified duration in milliseconds"""
         actions.key(f"{key}:down")

@@ -6,7 +6,7 @@ user.active_manual_game: shadowrun
 settings():
     user.auto_progress_images = "shadowrun_chat.png"
     user.auto_progress_button = "return"
-    user.ms_per_word = 400
+    user.ms_per_word = 380
     # Greyed-out ellipsis (dialogue choices showing) scores ~19; yellow should be well below
     user.image_color_tolerance = 10
     user.travel_distance = 2
@@ -46,10 +46,10 @@ parrot(tch):
 
 ^zoom in$: 
     user.mouse_scroll_down()
-    repeat(100)
+    repeat(50)
 ^zoom out$: 
     user.mouse_scroll_up()
-    repeat(100)
+    repeat(50)
 
 # Menu icons (templates in gaming/images_to_click/shadowrun_*.png)
 
@@ -83,5 +83,12 @@ parrot(tch):
 
 ^weapon <number_small>$: key("{number_small}")
 
+# Keypad entry: "num five eight seven zero" -> 5870
+^num <digit_string>$: user.press_digits(digit_string)
+
 face(brow_outer_up_left:start): key("alt:down")
 face(brow_outer_up_left:stop): key("alt:up")
+
+^transition$: user.click_image("shadowrun_transition.png")
+
+^menu$: key("escape")
