@@ -8,3 +8,8 @@ mode: user.game
 ^(southeast | socks) [<number>]$: user.diagonal("right", "down", number or 1, "False")
 ^(northwest | now) [<number>]$: user.diagonal("up", "left", number or 1, "False")
 ^(southwest | swish) [<number>]$: user.diagonal("left", "down", number or 1, "False")
+
+^(northeast | next) twice$: user.diagonal("up", "right", 2, "False")
+^(southeast | socks) twice$: user.diagonal("right", "down", 2, "False")
+^(northwest | now) twice$: user.diagonal("up", "left", 2, "False")
+^(southwest | swish) twice$: user.diagonal("left", "down", 2, "False")
