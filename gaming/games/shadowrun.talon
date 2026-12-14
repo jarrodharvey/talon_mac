@@ -7,6 +7,9 @@ settings():
     user.auto_progress_images = "shadowrun_chat.png"
     user.auto_progress_button = "return"
     user.ms_per_word = 380
+    # Only count words in the right-hand dialogue panel (below the speaker name),
+    # not objective tooltips like "Look for a DVD player at the junkyard"
+    user.auto_progress_text_region = "0.68,0.14,0.32,0.79"
     # Greyed-out ellipsis (dialogue choices showing) scores ~19; yellow should be well below
     user.image_color_tolerance = 10
     user.travel_distance = 2
