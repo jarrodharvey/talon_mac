@@ -92,6 +92,9 @@ parrot(tch):
 ^text smaller$: key("pagedown")
 ^next font$: key("f4")
 
+# HoverText BepInEx plugin: F12 cycles the enemy hover box size (1, 1.5, 2, 2.5, 3x)
+^hover size$: key("f12")
+
 ^resolution$: key("f8")
 
 ^turn$: key("shift-return") 
