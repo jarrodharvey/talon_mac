@@ -104,9 +104,9 @@ parrot(tch):
 
 ^weapon <number_small>$: key("{number_small}")
 
-# Weapon functions / item slots by position (screen-spots; contents vary per character)
-^slot <number_small>$: user.game_click_spot("shadowrun slot {number_small}")
-^item <number_small>$: user.game_click_spot("shadowrun item {number_small}")
+# Weapon functions / item slots by position 
+^slot <number_small>$: user.game_click_spot("shadowrun slot {number_small}", "2000ms")
+^item <number_small>$: user.game_click_spot("shadowrun item {number_small}", "2000ms")
 
 # Keypad entry: "num five eight seven zero" -> 5870
 ^num <digit_string>$: user.press_digits(digit_string)

@@ -1145,12 +1145,13 @@ class Actions:
         actions.user.click_string("Confirm")
         actions.sleep("5s")
         actions.user.click_string("PLAY", 1)
-    def game_click_spot(phrase: str):
-        """Clicks a saved screen-spot (held press). Raises if the spot isn't saved,
-        rather than clicking wherever the mouse happens to be."""
+    def game_click_spot(phrase: str, delay: str = "500ms"):
+        """Clicks a saved screen-spot (held press) after waiting `delay` (talon duration,
+        e.g. "1s") at the spot. Raises if the spot isn't saved, rather than clicking
+        wherever the mouse happens to be."""
         if not actions.user.move_to_spot(phrase):
             raise ValueError(f"game_click_spot: no saved spot '{phrase}'")
-        time.sleep(0.5)
+        actions.sleep(delay)
         actions.user.super_click()
     def release_all_arrow_keys_except_one(arrow_key: str):
         """Releases all arrow keys except one"""
