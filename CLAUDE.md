@@ -16,6 +16,7 @@ After cloning this repo into `~/.talon/user/jarrod/`, recreate the symlink so Cl
 ln -s jarrod/CLAUDE.md ~/.talon/user/CLAUDE.md
 mkdir -p ~/.talon/user/.claude/skills
 ln -s ../../jarrod/.claude/skills/menu-icons ~/.talon/user/.claude/skills/menu-icons
+ln -s ../../jarrod/.claude/skills/screen-spots ~/.talon/user/.claude/skills/screen-spots
 ```
 
 ### Directory Structure
