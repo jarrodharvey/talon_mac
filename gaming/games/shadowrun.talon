@@ -44,15 +44,12 @@ parrot(tch):
 
 ^camera$: 
     key("`")
-    user.mouse_scroll_up()
-    repeat(100)
+    user.game_scroll("up", 100)
 
-^zoom in$: 
-    user.mouse_scroll_down()
-    repeat(50)
-^zoom out$: 
-    user.mouse_scroll_up()
-    repeat(50)
+^zoom$:
+    user.game_scroll("down", 15)
+^zoom out$:
+    user.game_scroll("up", 15)
 
 # Menu icons (templates in gaming/images_to_click/shadowrun_*.png)
 
@@ -111,7 +108,7 @@ parrot(tch):
 
 ^turn$: key("shift-return") 
 
-^weapon <number_small>$: key("{number_small}")
+^web <number_small>$: key("{number_small}")
 
 # Weapon functions / item slots by position 
 ^slot <number_small>$: user.game_click_spot("shadowrun slot {number_small}", "2000ms")

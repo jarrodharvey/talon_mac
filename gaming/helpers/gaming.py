@@ -38,6 +38,7 @@ brow_rotate = "no"
 mouse_mover_job = None
 looking_around = "no"
 betterinput_cron_jobs = []
+game_scroll_job = None
 # Battle auto-progress (runs only while gamepad south is held; see auto_progress_start)
 auto_progress_job = None
 auto_progress_state = {"last_check": 0.0, "last_press": 0.0, "pending_press_at": None, "pending_total": 0.0, "pending_text": "", "last_seen": 0.0, "settle_count": -1}
@@ -689,6 +690,7 @@ class Actions:
         actions.user.stop_scroll_to_word()
         actions.user.rmb_compass_stop()
         actions.user.stop_cursor_scan()
+        actions.user.game_scroll_stop()
     def get_value_from_json_file(file_path: str, key: str, default: Any = _JSON_MISSING) -> Any:
         """Get the value of a key from a JSON file, supporting optional defaults"""
         with open(file_path) as json_file:
@@ -1622,16 +1624,39 @@ class Actions:
         """Scroll one wheel notch at a time with a pause between notches.
         Streamed games (Moonlight) coalesce rapid bursts of wheel events into
         roughly one notch, so each notch needs its own gap to register.
+        Runs on a cron interval so Talon isn't blocked; a new call (or game_stop)
+        cancels any scroll still in progress.
         direction: "up" or "down" (wheel direction, as in mouse_scroll_up/down)."""
+        global game_scroll_job
         if direction == "up":
             scroll = actions.user.mouse_scroll_up
         elif direction == "down":
             scroll = actions.user.mouse_scroll_down
         else:
             raise ValueError(f"game_scroll: invalid direction {direction!r}")
-        for _ in range(int(ticks)):
+        actions.user.game_scroll_stop()
+        remaining = int(ticks)
+        if remaining <= 0:
+            return
+
+        def tick():
+            nonlocal remaining
             scroll()
-            actions.sleep(interval)
+            remaining -= 1
+            if remaining <= 0:
+                actions.user.game_scroll_stop()
+
+        # First notch immediately, the rest spaced by interval
+        tick()
+        if remaining > 0:
+            game_scroll_job = cron.interval(interval, tick)
+
+    def game_scroll_stop():
+        """Cancel a game_scroll still in progress"""
+        global game_scroll_job
+        if game_scroll_job:
+            cron.cancel(game_scroll_job)
+            game_scroll_job = None
 
     def simple_math(expression: str) -> float:
         """Evaluates a simple math expression and returns the result"""
