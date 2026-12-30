@@ -81,6 +81,8 @@ parrot(tch):
 ^centre$: user.click_image("shadowrun_centre_camera.png")
 
 ^door$: user.click_image("shadowrun_door.png")
+# Diamond area-exit marker (leave building)
+^exit$: user.click_image("shadowrun_exit.png")
 
 ^spellbook$: key("q")
 ^backpack$: key("e")
