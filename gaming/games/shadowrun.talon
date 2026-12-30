@@ -13,6 +13,8 @@ settings():
     # Greyed-out ellipsis (dialogue choices showing) scores ~19; yellow should be well below
     user.image_color_tolerance = 10
     user.travel_distance = 2
+    # Cursor doesn't obscure the click_image templates here
+    user.click_image_move_to_corner = false
 
 tag(): user.pan_camera
 

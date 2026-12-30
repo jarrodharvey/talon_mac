@@ -317,6 +317,13 @@ mod.setting(
     desc="Milliseconds after an auto-progress press before checking again"
 )
 
+mod.setting(
+    "click_image_move_to_corner",
+    type=bool,
+    default=True,
+    desc="If true, user.click_image moves the cursor to the top-left corner (0,0) before template matching so it can't obscure the image."
+)
+
 def _mouth_resume():
     global mouth_open, mouth_resume_job
     mouth_resume_job = None
@@ -859,8 +866,9 @@ class Actions:
         actions.sleep("1s")
         try:
             # Move cursor away so it doesn't obscure template matching detection
-            actions.mouse_move(0, 0)
-            time.sleep(0.2)
+            if settings.get("user.click_image_move_to_corner"):
+                actions.mouse_move(0, 0)
+                time.sleep(0.2)
             actions.user.mouse_helper_move_image_relative(images_to_click_location + image_name)
             time.sleep(1)
             actions.user.super_click()
