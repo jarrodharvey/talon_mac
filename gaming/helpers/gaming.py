@@ -11,6 +11,9 @@ import re
 from datetime import date
 from typing import Any
 from dataclasses import dataclass
+from functools import lru_cache
+import pronouncing
+import syllables
 
 # Global variables
 mouth_open = "no"
@@ -293,6 +296,13 @@ mod.setting(
 )
 
 mod.setting(
+    "ms_per_syllable",
+    type=int,
+    default=0,
+    desc="If > 0, takes precedence over ms_per_word: auto-progress waits syllables * ms_per_syllable before pressing."
+)
+
+mod.setting(
     "auto_progress_text_region",
     type=str,
     default="",
@@ -365,6 +375,33 @@ def auto_progress_text_words() -> list:
     region = parse_auto_progress_regions(region_str, 1, ui.active_window().rect)[0]
     return actions.user.ocr_words_in_region(region)
 
+@lru_cache(maxsize=4096)
+def word_syllables(word: str) -> tuple:
+    """(syllable count, source) for one OCR word: CMU dictionary if known, else heuristic estimate.
+    Words with no letters (e.g. "2/3", dashes) count 0."""
+    w = re.sub(r"[^a-z']", "", word.lower()).strip("'")
+    if not w:
+        return 0, "skip"
+    phones = pronouncing.phones_for_word(w)
+    if phones:
+        return pronouncing.syllable_count(phones[0]), "cmu"
+    return max(1, syllables.estimate(w)), "est"
+
+def count_syllables(words: list) -> int:
+    return sum(word_syllables(w)[0] for w in words)
+
+def auto_progress_timing_enabled() -> bool:
+    return settings.get("user.ms_per_syllable") > 0 or settings.get("user.ms_per_word") > 0
+
+def auto_progress_delay_ms(words: list) -> tuple:
+    """(delay_ms, description) for a box's words: syllables * ms_per_syllable if set, else words * ms_per_word"""
+    ms_per_syllable = settings.get("user.ms_per_syllable")
+    if ms_per_syllable > 0:
+        n = count_syllables(words)
+        return n * ms_per_syllable, f"{n} syllables ({len(words)} words) x {ms_per_syllable}ms"
+    ms_per_word = settings.get("user.ms_per_word")
+    return len(words) * ms_per_word, f"{len(words)} words x {ms_per_word}ms"
+
 _template_rgb_cache = {}
 
 def _template_rgb(template_path: str):
@@ -403,7 +440,7 @@ def auto_progress_yielding() -> bool:
                 or flash_state.get("active") or actions.user.pathfinding_navigation_active())
 
 def reset_auto_progress_countdown():
-    """Forget any pending ms_per_word countdown so the next box starts its own timer"""
+    """Forget any pending ms_per_word/ms_per_syllable countdown so the next box starts its own timer"""
     auto_progress_state["pending_press_at"] = None
     auto_progress_state["pending_total"] = 0.0
     auto_progress_state["pending_text"] = ""
@@ -456,7 +493,7 @@ def current_auto_progress_hud_state():
         return "paused"
     pending_at = auto_progress_state["pending_press_at"]
     now = time.monotonic()
-    # ms_per_word countdown: show a ring filling up until the press, while the box is still on screen
+    # ms_per_word/ms_per_syllable countdown: show a ring filling up until the press, while the box is still on screen
     if pending_at is not None and now - auto_progress_state["last_seen"] <= AUTO_PROGRESS_RING_HOLD_S:
         total = auto_progress_state["pending_total"]
         fraction = 1.0 if total <= 0 else 1.0 - (pending_at - now) / total
@@ -486,8 +523,7 @@ def auto_progress_tick():
         for image, region in zip(image_list, regions):
             if not actions.user.image_appeared_on_screen(image, region):
                 return
-        ms_per_word = settings.get("user.ms_per_word")
-        if ms_per_word > 0:
+        if auto_progress_timing_enabled():
             seen_gap = time.monotonic() - auto_progress_state["last_seen"]
             auto_progress_state["last_seen"] = time.monotonic()
             if auto_progress_state["pending_press_at"] is None or seen_gap > AUTO_PROGRESS_NEW_BOX_GAP_S:
@@ -504,11 +540,11 @@ def auto_progress_tick():
                         auto_progress_state["settle_count"] = len(words)
                         print(f"auto_progress: text settling ({len(words)} words): {text}")
                         return
-                    delay_ms = len(words) * ms_per_word
+                    delay_ms, desc = auto_progress_delay_ms(words)
                     auto_progress_state["pending_press_at"] = time.monotonic() + delay_ms / 1000
                     auto_progress_state["pending_total"] = delay_ms / 1000
                     auto_progress_state["pending_text"] = text
-                    print(f"auto_progress: {len(words)} words -> waiting {delay_ms}ms: {text}")
+                    print(f"auto_progress: {desc} -> waiting {delay_ms}ms: {text}")
                     set_auto_progress_hud(current_auto_progress_hud_state())
                     return
             if time.monotonic() < auto_progress_state["pending_press_at"]:
@@ -1223,10 +1259,13 @@ class Actions:
                 diff = image_color_diff(f"{images_to_click_location}{image}", m)
                 passes = "n/a" if tolerance < 0 else diff <= tolerance
                 print(f"  match abs=({m.x:.0f},{m.y:.0f},{m.width:.0f},{m.height:.0f}) frac=({fx:.3f},{fy:.3f},{fw:.3f},{fh:.3f}) color_diff={diff:.1f} passes_color={passes}")
-        ms_per_word = settings.get("user.ms_per_word")
-        if ms_per_word > 0:
+        if auto_progress_timing_enabled():
             words = auto_progress_text_words()
-            print(f"auto_progress_debug: {len(words)} words x {ms_per_word}ms = {len(words) * ms_per_word}ms: {' '.join(words)}")
+            delay_ms, desc = auto_progress_delay_ms(words)
+            print(f"auto_progress_debug: {desc} = {delay_ms}ms: {' '.join(words)}")
+            if settings.get("user.ms_per_syllable") > 0:
+                breakdown = " ".join(f"{w}={n}{'' if src == 'cmu' else '~'}" for w in words for n, src in [word_syllables(w)])
+                print(f"auto_progress_debug: syllables (~ = estimated): {breakdown}")
     def auto_progress_stop():
         """Stop the battle auto-progress checker"""
         global auto_progress_job
