@@ -6,7 +6,7 @@ user.active_manual_game: shadowrun
 settings():
     user.auto_progress_images = "shadowrun_chat.png"
     user.auto_progress_button = "return"
-    user.ms_per_syllable = 260
+    user.ms_per_syllable = 300
     # Only count words in the right-hand dialogue panel (below the speaker name),
     # not objective tooltips like "Look for a DVD player at the junkyard"
     user.auto_progress_text_region = "0.68,0.14,0.32,0.79"
@@ -83,6 +83,10 @@ parrot(tch):
 ^door$: user.click_image("shadowrun_door.png")
 # Diamond area-exit marker (leave building)
 ^exit$: user.click_image("shadowrun_exit.png")
+# Diamond-with-slashed-square area marker (e.g. "Streets")
+^streets$: user.click_image("shadowrun_streets.png")
+# Orange diamond marker: transition to the next quest area
+^quest$: user.click_image("shadowrun_quest.png")
 
 ^spellbook$: key("q")
 ^backpack$: key("e")
