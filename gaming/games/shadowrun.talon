@@ -60,12 +60,15 @@ parrot(tch):
 ^character$: key("c")
 ^inventory$: key("g")
 
-^car [<number_small>]$: 
+^car$: user.click_image("shadowrun_next_character.png")
+^knock [<number_small>]$:
     count = number_small or 1
     count = count - 1
     user.click_image("shadowrun_next_character.png")
     user.super_click()
     repeat(count)
+# Party portraits by position (top right), left to right
+^car <number_small>$: user.game_click_spot("shadowrun car {number_small}")
 ^previous [<number_small>]$: 
     count = number_small or 1
     count = count - 1
@@ -106,7 +109,7 @@ parrot(tch):
 
 # Weapon functions / item slots by position 
 ^slot <number_small>$: user.game_click_spot("shadowrun slot {number_small}", "2000ms")
-^item <number_small>$: user.game_click_spot("shadowrun item {number_small}", "2000ms")
+^(item|spell) <number_small>$: user.game_click_spot("shadowrun item {number_small}", "2000ms")
 
 # Keypad entry: "num five eight seven zero" -> 5870
 ^num <digit_string>$: user.press_digits(digit_string)
