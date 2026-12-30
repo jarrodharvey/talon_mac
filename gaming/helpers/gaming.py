@@ -1145,17 +1145,19 @@ class Actions:
         actions.user.click_string("Confirm")
         actions.sleep("5s")
         actions.user.click_string("PLAY", 1)
-    def game_click_spot(phrase: str, delay: str = "500ms"):
+    def game_click_spot(phrase: str, delay: str = "500ms", return_delay: str = "700ms"):
         """Clicks a saved screen-spot (held press) after waiting `delay` (talon duration,
         e.g. "1s") at the spot. Raises if the spot isn't saved, rather than clicking
-        wherever the mouse happens to be. Returns the cursor to where it started,
-        like screen-spots' click_spot."""
+        wherever the mouse happens to be. Waits `return_delay` after the click (streamed
+        games lag, and moving away too soon swallows the click), then returns the cursor
+        to where it started, like screen-spots' click_spot."""
         start_x = actions.mouse_x()
         start_y = actions.mouse_y()
         if not actions.user.move_to_spot(phrase):
             raise ValueError(f"game_click_spot: no saved spot '{phrase}'")
         actions.sleep(delay)
         actions.user.super_click()
+        actions.sleep(return_delay)
         if settings.get("user.screen_spots_slow_move_enabled"):
             actions.user.slow_mouse_move(start_x, start_y)
         else:
