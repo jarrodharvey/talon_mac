@@ -6,7 +6,7 @@ user.active_manual_game: shadowrun
 settings():
     user.auto_progress_images = "shadowrun_chat.png"
     user.auto_progress_button = "return"
-    user.ms_per_syllable = 300
+    user.ms_per_syllable = 260
     # Only count words in the right-hand dialogue panel (below the speaker name),
     # not objective tooltips like "Look for a DVD player at the junkyard"
     user.auto_progress_text_region = "0.68,0.14,0.32,0.79"
@@ -123,6 +123,7 @@ parrot(tch):
 face(brow_outer_up_left:start): key("alt:down")
 face(brow_outer_up_left:stop): key("alt:up")
 
-^transition$: user.click_image("shadowrun_transition.png")
+# Slashed-square area-transition marker (e.g. "Exterior")
+^(transition|exterior)$: user.click_image("shadowrun_transition.png")
 
 ^menu$: key("escape")
