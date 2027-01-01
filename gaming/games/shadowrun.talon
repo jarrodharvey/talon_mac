@@ -84,8 +84,9 @@ parrot(tch):
 ^exit$: user.click_image("shadowrun_exit.png")
 # Diamond-with-slashed-square area marker (e.g. "Streets")
 ^streets$: user.click_image("shadowrun_streets.png")
-# Orange diamond marker: transition to the next quest area
-^quest$: user.click_image("shadowrun_quest.png")
+# Orange diamond quest markers (next-area transition, interactables like "Painting").
+# Folder of variants: last match tried first, then by filename
+^quest$: user.click_image("shadowrun_quest/")
 
 ^spellbook$: key("q")
 ^backpack$: key("e")

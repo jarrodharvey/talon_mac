@@ -3,6 +3,7 @@ import numpy as np
 from talon.types import Rect
 import json
 import time
+import math
 import os
 import subprocess
 import sys
@@ -442,6 +443,38 @@ def find_image_matches(image: str, region=None) -> list:
 def split_auto_progress_images(images: str) -> list:
     return [i.strip() for i in images.split(",") if i.strip()]
 
+CLICK_IMAGE_LAST_KEY = "user.click_image_last_match"
+CLICK_IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg")
+
+def resolve_click_image_candidates(spec: str) -> tuple:
+    """Expand a click_image spec into (candidates, folder). A comma list keeps its written order;
+    a folder ("name/") yields its images sorted by filename with the folder's last successful
+    match first; anything else is a single image. folder is None unless spec is a folder."""
+    spec = spec.strip()
+    if "," in spec:
+        return split_auto_progress_images(spec), None
+    folder = spec.rstrip("/")
+    folder_path = os.path.join(images_to_click_location, folder)
+    if not (spec.endswith("/") or os.path.isdir(folder_path)):
+        return [spec], None
+    if not os.path.isdir(folder_path):
+        raise FileNotFoundError(f"click_image folder not found: {folder_path}")
+    files = sorted(f for f in os.listdir(folder_path) if f.lower().endswith(CLICK_IMAGE_EXTENSIONS))
+    if not files:
+        raise FileNotFoundError(f"click_image folder has no images: {folder_path}")
+    last = storage.get(CLICK_IMAGE_LAST_KEY, {}).get(folder)
+    if last in files:
+        files.remove(last)
+        files.insert(0, last)
+    return [f"{folder}/{f}" for f in files], folder
+
+def remember_click_image_match(folder: str, candidate: str):
+    """Store the file that matched in a click_image folder so it is tried first next time"""
+    filename = candidate.split("/")[-1]
+    last = storage.get(CLICK_IMAGE_LAST_KEY, {})
+    if last.get(folder) != filename:
+        storage.set(CLICK_IMAGE_LAST_KEY, {**last, folder: filename})
+
 def auto_progress_yielding() -> bool:
     """True while other automation is running, so auto-progress skips its checks"""
     return bool(grinding_job or conditional_image_job or conditional_image_delay_job or button_presser_job
@@ -859,17 +892,36 @@ class Actions:
         finally:
             ctrl.mouse_click(button=0, up=True)
     def click_image(image_name: str):
-        """Clicks on an image and notifies if the click fails.
+        """Clicks on an image and notifies if the click fails. image_name can be:
+        - one image: "exit.png"
+        - a comma list, tried in the written order: "continue.png, ok.png"
+        - a folder in images_to_click, ending in "/": "shadowrun_exit/". Its images are tried
+          with the last one that matched first, then the rest sorted by filename.
         Waits 1s before template matching (lets menus opened by a preceding key press
         settle) and 1s after clicking (also on failure), so calls can be chained without
         explicit sleeps."""
         actions.sleep("1s")
         try:
+            candidates, folder = resolve_click_image_candidates(image_name)
             # Move cursor away so it doesn't obscure template matching detection
             if settings.get("user.click_image_move_to_corner"):
                 actions.mouse_move(0, 0)
                 time.sleep(0.2)
-            actions.user.mouse_helper_move_image_relative(images_to_click_location + image_name)
+            hit = None
+            for candidate in candidates:
+                matches = actions.user.mouse_helper_find_template_relative(images_to_click_location + candidate)
+                if matches:
+                    hit = (candidate, matches[0])
+                    break
+                print(f"click_image: no match for {candidate}")
+            if hit is None:
+                tried = f" (tried {len(candidates)}: {', '.join(candidates)})" if len(candidates) > 1 else ""
+                raise RuntimeError(f"No matches{tried}")
+            candidate, match = hit
+            print(f"click_image: matched {candidate}")
+            if folder:
+                remember_click_image_match(folder, candidate)
+            actions.mouse_move(math.ceil(match.x + match.width / 2), math.ceil(match.y + match.height / 2))
             time.sleep(1)
             actions.user.super_click()
         except Exception as e:
