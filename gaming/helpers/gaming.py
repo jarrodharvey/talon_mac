@@ -269,6 +269,14 @@ mod.setting(
 )
 
 mod.setting(
+    "click_image_color_tolerance",
+    type=int,
+    default=-1,
+    desc="Like image_color_tolerance, but for user.click_image: if >= 0, a match is only clicked when its "
+         "colours are within this mean absolute RGB difference (0-255) of the template. -1 = disabled."
+)
+
+mod.setting(
     "auto_progress_button",
     type=str,
     default="",
@@ -430,12 +438,13 @@ def image_color_diff(template_path: str, match_rect) -> float:
         cap = cap[rows][:, cols]
     return float(np.abs(cap - tmpl).mean())
 
-def find_image_matches(image: str, region=None) -> list:
-    """Template matches for an images_to_click image; with image_color_tolerance >= 0,
-    matches whose colours differ too much from the template are dropped"""
+def find_image_matches(image: str, region=None, tolerance: int = None) -> list:
+    """Template matches for an images_to_click image; with a colour tolerance >= 0 (default
+    image_color_tolerance), matches whose colours differ too much from the template are dropped"""
     path = f"{images_to_click_location}{image}"
     matches = actions.user.mouse_helper_find_template_relative(path, 0, 0, region)
-    tolerance = settings.get("user.image_color_tolerance")
+    if tolerance is None:
+        tolerance = settings.get("user.image_color_tolerance")
     if tolerance < 0:
         return matches
     return [m for m in matches if image_color_diff(path, m) <= tolerance]
@@ -909,7 +918,7 @@ class Actions:
                 time.sleep(0.2)
             hit = None
             for candidate in candidates:
-                matches = actions.user.mouse_helper_find_template_relative(images_to_click_location + candidate)
+                matches = find_image_matches(candidate, tolerance=settings.get("user.click_image_color_tolerance"))
                 if matches:
                     hit = (candidate, matches[0])
                     break

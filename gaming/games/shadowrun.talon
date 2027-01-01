@@ -12,6 +12,8 @@ settings():
     user.auto_progress_text_region = "0.68,0.14,0.32,0.79"
     # Greyed-out ellipsis (dialogue choices showing) scores ~19; yellow should be well below
     user.image_color_tolerance = 10
+    # Glyph-only marker crops: orange-vs-white quest/transition glyphs score ~8-21 right, ~52 wrong
+    user.click_image_color_tolerance = 30
     user.travel_distance = 2
     # Cursor doesn't obscure the click_image templates here
     user.click_image_move_to_corner = false
@@ -81,12 +83,8 @@ parrot(tch):
 
 ^door$: user.click_image("shadowrun_door.png")
 # Diamond area-exit marker (leave building)
-^exit$: user.click_image("shadowrun_exit.png")
-# Diamond-with-slashed-square area marker (e.g. "Streets")
-^streets$: user.click_image("shadowrun_streets.png")
-# Orange diamond quest markers (next-area transition, interactables like "Painting").
-# Folder of variants: last match tried first, then by filename
 ^quest$: user.click_image("shadowrun_quest/")
+^(transition)$: user.click_image("shadowrun_transition/")
 
 ^spellbook$: key("q")
 ^backpack$: key("e")
