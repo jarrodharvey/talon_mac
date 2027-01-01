@@ -104,6 +104,8 @@ parrot(tch):
 
 # HoverText BepInEx plugin: F12 cycles the enemy hover box size (1, 1.5, 2, 2.5, 3x)
 ^hover size$: key("f12")
+# Shift+F12 cycles the narration/speech bubble size (1, 1.25, 1.5, 1.75, 2x)
+^bubble size$: key("shift-f12")
 
 ^resolution$: key("f8")
 
